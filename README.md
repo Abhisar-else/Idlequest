@@ -114,6 +114,7 @@ Base URL example: `http://localhost:5098/api` (adjust to your run output).
 |--------|------|------|
 | POST | `/auth/register` | Body: `username`, `password`, `heroName`, **`class`** (JSON property name is `class`) |
 | POST | `/auth/login` | Returns JWT + `refreshToken` |
+| POST | `/auth/guest` | Creates or restores a browser guest hero; returns JWT + `guestId` |
 | POST | `/auth/refresh` | Body: `{ "refreshToken": "..." }` |
 | GET | `/player/me` | Bearer |
 | PATCH | `/player/me/rename` | Body: `{ "name": "..." }` |

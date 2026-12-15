@@ -58,6 +58,34 @@ public sealed class JwtAuthService : IAuthService
         return IssueTokens(player);
     }
 
+    public async Task<AuthResultDto> GuestAsync(Guid? guestId, CancellationToken ct = default)
+    {
+        var id = guestId.GetValueOrDefault();
+        var player = id == Guid.Empty ? null : await _players.GetByIdAsync(id, ct);
+        if (player is null)
+        {
+            id = Guid.NewGuid();
+            var username = $"guest-{id:N}";
+            player = Player.Create(
+                id,
+                username,
+                BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N")),
+                "Explorer",
+                CharacterClass.Warrior);
+            player.UnlockCompanion("forest-wolf");
+            player.SetCompanionActive("forest-wolf", true);
+            await _players.AddAsync(player, ct);
+        }
+        else
+        {
+            player.RecordLogin();
+            await _players.UpdateAsync(player, ct);
+        }
+
+        var result = IssueTokens(player);
+        return result with { GuestId = id };
+    }
+
     public async Task<AuthResultDto> RefreshTokenAsync(string refreshToken, CancellationToken ct = default)
     {
         if (!RefreshTokens.TryGetValue(refreshToken, out var entry) || entry.Expires < DateTime.UtcNow)

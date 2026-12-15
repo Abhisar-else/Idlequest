@@ -10,6 +10,8 @@ public sealed record RegisterRequest(
 
 public sealed record LoginRequest(string Username, string Password);
 
+public sealed record GuestRequest(Guid? GuestId);
+
 public sealed record RefreshRequest(string RefreshToken);
 
 public sealed record AuthResultDto(
@@ -18,4 +20,5 @@ public sealed record AuthResultDto(
     string? RefreshToken,
     DateTime? ExpiresAtUtc,
     string? Error,
-    PlayerSummaryDto? Player);
+    PlayerSummaryDto? Player,
+    Guid? GuestId = null);

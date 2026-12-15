@@ -39,6 +39,13 @@
                 class: characterClass
             });
         },
+        guest: function (guestId) {
+            return requestWithToken(API_BASE_URL + '/auth/guest', 'POST', { guestId: guestId || null }).then(function (data) {
+                if (data && data.token) localStorage.setItem('token', data.token);
+                if (data && data.guestId) localStorage.setItem('guestId', data.guestId);
+                return data;
+            });
+        },
         logout: function () { localStorage.removeItem('token'); },
         getPlayerMe: function () { return requestWithToken(API_BASE_URL + '/player/me'); },
         renameHero: function (name) { return requestWithToken(API_BASE_URL + '/player/me/rename', 'PATCH', { name: name }); },

@@ -26,6 +26,13 @@ public sealed class AuthController : ControllerBase
         return r.Success ? Ok(r) : Unauthorized(r);
     }
 
+    [HttpPost("guest")]
+    public async Task<ActionResult<AuthResultDto>> Guest([FromBody] GuestRequest req, CancellationToken ct)
+    {
+        var r = await _auth.GuestAsync(req.GuestId, ct);
+        return r.Success ? Ok(r) : BadRequest(r);
+    }
+
     [HttpPost("refresh")]
     public async Task<ActionResult<AuthResultDto>> Refresh([FromBody] RefreshRequest req, CancellationToken ct)
     {
