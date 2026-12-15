@@ -45,8 +45,60 @@
 </head>
 <body class="game-container text-amber-100 min-h-screen">
 
+<!-- ═══════════════════════════════════════════════════════════ LOGIN SCREEN -->
+<div id="login-screen" class="min-h-screen flex items-center justify-center">
+    <div class="pixel-border bg-zinc-900 p-5 sm:p-8 lg:p-10 w-[calc(100%-24px)] max-w-md">
+        <div class="text-center mb-8">
+            <div class="text-5xl mb-4">⚔️</div>
+            <h1 class="text-3xl font-bold header-glow text-amber-300 mb-2">IDLEQUEST</h1>
+            <p class="text-xs text-amber-500">ADVENTURE AWAITS...</p>
+        </div>
+        <div class="flex gap-2 mb-6">
+            <button onclick="showAuthTab('login')" id="tab-login"
+                class="flex-1 py-2 text-xs border-2 border-amber-400 bg-amber-900 text-amber-100">LOGIN</button>
+            <button onclick="showAuthTab('register')" id="tab-register"
+                class="flex-1 py-2 text-xs border-2 border-amber-700 text-amber-500">REGISTER</button>
+        </div>
+        <div id="form-login">
+            <div class="space-y-4 mb-6">
+                <input id="login-username" type="text" placeholder="USERNAME"
+                    class="w-full bg-zinc-800 border-2 border-amber-700 text-amber-100 px-4 py-3 text-xs outline-none focus:border-amber-400"
+                    onkeydown="if(event.key==='Enter')doLogin()">
+                <input id="login-password" type="password" placeholder="PASSWORD"
+                    class="w-full bg-zinc-800 border-2 border-amber-700 text-amber-100 px-4 py-3 text-xs outline-none focus:border-amber-400"
+                    onkeydown="if(event.key==='Enter')doLogin()">
+            </div>
+            <button onclick="doLogin()" id="login-btn"
+                class="w-full bg-amber-400 hover:bg-amber-300 text-black font-bold py-4 text-xs tracking-widest transition-colors">
+                ENTER THE REALM
+            </button>
+        </div>
+        <div id="form-register" class="hidden">
+            <div class="space-y-4 mb-4">
+                <input id="reg-username" type="text" placeholder="USERNAME (max 20 chars)"
+                    class="w-full bg-zinc-800 border-2 border-amber-700 text-amber-100 px-4 py-3 text-xs outline-none focus:border-amber-400">
+                <input id="reg-heroname" type="text" placeholder="HERO NAME"
+                    class="w-full bg-zinc-800 border-2 border-amber-700 text-amber-100 px-4 py-3 text-xs outline-none focus:border-amber-400">
+                <input id="reg-password" type="password" placeholder="PASSWORD"
+                    class="w-full bg-zinc-800 border-2 border-amber-700 text-amber-100 px-4 py-3 text-xs outline-none focus:border-amber-400">
+                <select id="reg-class"
+                    class="w-full bg-zinc-800 border-2 border-amber-700 text-amber-100 px-4 py-3 text-xs outline-none focus:border-amber-400">
+                    <option value="Warrior">⚔️ WARRIOR</option>
+                    <option value="Mage">🔥 MAGE</option>
+                    <option value="Rogue">🗡️ ROGUE</option>
+                </select>
+            </div>
+            <button onclick="doRegister()" id="reg-btn"
+                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 text-xs tracking-widest transition-colors">
+                CREATE HERO
+            </button>
+        </div>
+        <div id="auth-error" class="hidden mt-4 text-red-400 text-xs text-center"></div>
+    </div>
+</div>
+
 <!-- ═══════════════════════════════════════════════════════════ GAME SCREEN -->
-<div id="game-screen" class="max-w-7xl mx-auto pb-20 lg:pb-0">
+<div id="game-screen" class="max-w-7xl mx-auto hidden pb-20 lg:pb-0">
 
     <!-- HEADER -->
     <header class="sticky top-0 z-40 bg-black border-b-4 border-amber-400 py-2 px-3 lg:py-3 lg:px-6 flex items-center justify-between">
@@ -81,9 +133,9 @@
                 <div class="w-3 h-3 bg-green-400 rounded-full animate-pulse mr-2"></div>
                 <span id="header-name" class="font-mono">HERO</span>
             </div>
-            <button onclick="restartGuest()" title="Start a new hero"
+            <button onclick="logout()" title="Log out"
                 class="flex items-center justify-center w-9 h-9 bg-zinc-900 hover:bg-amber-900 border border-amber-400 rounded-xl cursor-pointer">
-                <i class="fa-solid fa-rotate-right"></i>
+                <i class="fa-solid fa-right-from-bracket"></i>
             </button>
         </div>
     </header>
@@ -214,13 +266,6 @@
                         <div id="available-quests" class="mt-4 space-y-2 hidden"></div>
                     </div>
 
-                    <div class="col-span-12 bg-zinc-900 border border-amber-400 rounded-3xl p-5 pixel-border h-80 overflow-hidden flex flex-col">
-                        <div class="flex justify-between items-baseline border-b border-amber-400 pb-3 mb-3">
-                            <div class="uppercase text-xs tracking-widest">Combat Log</div>
-                            <div onclick="clearLog()" class="text-[10px] text-red-300 cursor-pointer hover:text-red-400">CLEAR</div>
-                        </div>
-                        <div id="combat-log" class="flex-1 font-mono text-xs overflow-y-auto space-y-3 text-amber-200"></div>
-                    </div>
                 </div>
             </div>
 
@@ -379,7 +424,6 @@ const API = `${window.location.origin}/api`;
 const AUTO_MS = 2000;  // auto-combat attack interval
 
 let token             = localStorage.getItem('iq_token') || '';
-let guestId           = localStorage.getItem('iq_guest_id') || '';
 let currentZoneId     = 1;
 let activeCombat      = null;   // { sessionId, enemyMaxHp }
 let sessionStart      = Date.now();
@@ -409,8 +453,8 @@ async function apiFetch(path, method = 'GET', body = null) {
     if (res.status === 401 && token) {
         localStorage.removeItem('iq_token');
         token = '';
-        await startGuest();
-        return apiFetch(path, method, body);
+        logout();
+        return null;
     }
     if (!res.ok) {
         // AuthResultDto and ExceptionHandlingMiddleware both use { error: "..." }
@@ -421,29 +465,79 @@ async function apiFetch(path, method = 'GET', body = null) {
     return res.json();
 }
 
-async function startGuest() {
-    const data = await apiFetch('/auth/guest', 'POST', {
-        guestId: guestId || null
-    });
-    token = data.token;
-    guestId = data.guestId;
-    localStorage.setItem('iq_token', token);
-    localStorage.setItem('iq_guest_id', guestId);
-    await enterGame();
+function showAuthTab(tab) {
+    document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+    document.getElementById('form-register').classList.toggle('hidden', tab !== 'register');
+    document.getElementById('tab-login').className =
+        `flex-1 py-2 text-xs border-2 ${tab === 'login' ? 'border-amber-400 bg-amber-900 text-amber-100' : 'border-amber-700 text-amber-500'}`;
+    document.getElementById('tab-register').className =
+        `flex-1 py-2 text-xs border-2 ${tab === 'register' ? 'border-amber-400 bg-amber-900 text-amber-100' : 'border-amber-700 text-amber-500'}`;
+    document.getElementById('auth-error').classList.add('hidden');
 }
 
-async function restartGuest() {
-    if (!confirm('Start a new hero? Your current guest progress will remain saved but will no longer be selected.')) return;
+function setAuthError(message) {
+    const error = document.getElementById('auth-error');
+    error.textContent = message;
+    error.classList.remove('hidden');
+}
+
+async function doLogin() {
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!username || !password) {
+        setAuthError('Fill in all fields');
+        return;
+    }
+
+    try {
+        const data = await apiFetch('/auth/login', 'POST', { username, password });
+        if (!data) return;
+        token = data.token;
+        localStorage.setItem('iq_token', token);
+        await enterGame();
+    } catch (e) {
+        setAuthError(e.message || 'Login failed');
+    }
+}
+
+async function doRegister() {
+    const username = document.getElementById('reg-username').value.trim();
+    const heroName = document.getElementById('reg-heroname').value.trim();
+    const password = document.getElementById('reg-password').value;
+    const characterClass = document.getElementById('reg-class').value;
+    if (!username || !heroName || !password) {
+        setAuthError('Fill in all fields');
+        return;
+    }
+
+    try {
+        const data = await apiFetch('/auth/register', 'POST', {
+            username,
+            password,
+            heroName,
+            class: characterClass
+        });
+        if (!data) return;
+        token = data.token;
+        localStorage.setItem('iq_token', token);
+        await enterGame();
+    } catch (e) {
+        setAuthError(e.message || 'Registration failed');
+    }
+}
+
+function logout() {
     stopAutoCombat();
     localStorage.removeItem('iq_token');
-    localStorage.removeItem('iq_guest_id');
     token = '';
-    guestId = '';
     player = null;
     inventoryData = null;
+    progressionData = null;
     activeQuestsLocal = [];
     if (hubConnection) hubConnection.stop();
-    await startGuest();
+    document.getElementById('login-screen').classList.remove('hidden');
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('mobile-nav').classList.add('hidden');
 }
 
 // ─── ENTER GAME ────────────────────────────────────────────────────────────
@@ -451,6 +545,8 @@ async function enterGame() {
     await loadPlayer();
     await loadZones();
     await loadProgression();
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
     document.getElementById('mobile-nav').classList.remove('hidden');
     showScreen(0);
     startSessionTimer();
@@ -673,7 +769,6 @@ async function startCombat() {
         await loadPlayer();
         updateCombatUI(state);
         switchTab(2);
-        addToLog(`⚔️ Encountered <span class="text-red-400">${state.enemyName}</span>!`, 'red');
         // Restore auto-mode UI if chained from previous fight
         if (autoMode) {
             const btn = document.getElementById('auto-btn');
@@ -697,7 +792,6 @@ async function startDungeon(dungeonId) {
         await loadPlayer();
         updateCombatUI(state);
         switchTab(2);
-        addToLog(`🔥 Entered boss raid: <span class="text-red-400">${state.enemyName}</span>!`, 'red');
     } catch (e) { showToast(e.message, 'red'); }
 }
 
@@ -710,17 +804,8 @@ async function manualAttack() {
         if (!state) return;
         updateCombatUI(state);
 
-        // Show only enemy responses and combat outcomes; player damage is
-        // represented by the enemy HP bar.
-        if (state.recentLog && state.recentLog.length) {
-            const resultMsg = state.recentLog[0];
-            if (resultMsg && !resultMsg.startsWith('You hit') && !resultMsg.startsWith('Critical hit'))
-                addToLog(resultMsg, 'red');
-        }
-
         // CombatResult: Ongoing=0, Victory=1, Defeat=2, Fled=3
         if (state.result === 1 || state.result === 'Victory') {
-            addToLog('💥 Enemy defeated!', 'emerald');
             showToast('Victory!', 'emerald');
 
             // Advance kill quest objectives locally
@@ -742,7 +827,6 @@ async function manualAttack() {
             if (wasAuto) {
                 // Idle loop: show dashboard briefly then auto-start next fight
                 showScreen(0);
-                addToLog('⚙️ Auto-mode: next fight in 2s...', 'amber');
                 setTimeout(async () => {
                     if (autoMode === false) {  // user may have toggled off
                         autoMode = true;
@@ -754,7 +838,6 @@ async function manualAttack() {
             }
 
         } else if (state.result === 2 || state.result === 'Defeat') {
-            addToLog('💀 HERO DEFEATED!', 'red');
             stopAutoCombat();
             activeCombat = null;
 
@@ -799,7 +882,6 @@ async function fleeCombat() {
     try {
         await apiFetch(`/combat/${activeCombat.sessionId}/flee`, 'POST');
         activeCombat = null;
-        addToLog('You fled from battle...', 'amber');
         showScreen(0);
     } catch(e) { showToast(e.message, 'red'); }
 }
@@ -1294,7 +1376,6 @@ async function confirmFusion() {
         inventoryData = null;
         await loadInventory();
         showToast(`${result.result.name} created!`, 'purple');
-        addToLog(`⚒️ Fused weapons into ${result.result.name}`, 'purple');
     } catch (e) {
         showToast(e.message, 'red');
     }
@@ -1375,7 +1456,6 @@ async function useItem(itemId) {
         inventoryData = null;
         await loadInventory();
         showToast('Item used! HP restored.', 'emerald');
-        addToLog('🧪 Used a consumable item', 'emerald');
     } catch(e) { showToast(e.message, 'red'); }
 }
 
@@ -1450,7 +1530,6 @@ async function connectSignalR() {
 
     hubConnection.on('LevelUp', data => {
         showToast(`LEVEL UP! → ${data.newLevel} 🎉`, 'violet');
-        addToLog(`🏆 Reached level <span class="text-purple-300">${data.newLevel}</span>`, 'violet');
         loadPlayer();
     });
 
@@ -1474,21 +1553,6 @@ async function connectSignalR() {
 }
 
 // ─── UI HELPERS ────────────────────────────────────────────────────────────
-function addToLog(message, color = 'amber') {
-    const log = document.getElementById('combat-log');
-    const entry = document.createElement('div');
-    entry.className = `log-entry flex gap-x-3 text-${color}-200`;
-    entry.innerHTML = `<span class="font-bold text-[10px] text-${color}-400 whitespace-nowrap">[NOW]</span><span>${message}</span>`;
-    log.appendChild(entry);
-    if (log.children.length > 12) log.removeChild(log.children[0]);
-    log.scrollTop = 9999;
-}
-
-function clearLog() {
-    document.getElementById('combat-log').innerHTML = '';
-    addToLog('Log cleared', 'amber');
-}
-
 function showToast(text, color = 'emerald') {
     const toast = document.getElementById('toast');
     document.getElementById('toast-text').textContent = text;
@@ -1537,11 +1601,14 @@ function startSessionTimer() {
 
 // ─── BOOT ──────────────────────────────────────────────────────────────────
 window.onload = async () => {
-    try {
-        await startGuest();
-    } catch (e) {
-        document.getElementById('game-screen').innerHTML =
-            '<div class="min-h-screen flex items-center justify-center text-red-300 text-xs">Unable to start the game. Please refresh.</div>';
+    if (token) {
+        try {
+            await enterGame();
+        } catch (e) {
+            logout();
+        }
+    } else {
+        document.getElementById('login-screen').classList.remove('hidden');
     }
 };
 </script>
