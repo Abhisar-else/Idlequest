@@ -94,6 +94,32 @@ public sealed class SeedDataHostedService : IHostedService
             _log.LogInformation("Seeded items and merchant.");
         }
 
+        var mythicWeapons = new[]
+        {
+            MakeWeapon("David's Sling", ItemRarity.Uncommon, 9, "🪨", 180),
+            MakeWeapon("Khopesh of Ra", ItemRarity.Rare, 18, "🗡️", 900),
+            MakeWeapon("Durendal", ItemRarity.Rare, 20, "⚔️", 1100),
+            MakeWeapon("Gungnir", ItemRarity.Epic, 32, "🔱", 3500),
+            MakeWeapon("Vajra", ItemRarity.Epic, 34, "⚡", 3800),
+            MakeWeapon("Kusanagi-no-Tsurugi", ItemRarity.Epic, 36, "🗡️", 4200),
+            MakeWeapon("Mjölnir", ItemRarity.Legendary, 52, "🔨", 12000),
+            MakeWeapon("Excalibur", ItemRarity.Legendary, 56, "⚔️", 14000),
+            MakeWeapon("Spear of Longinus", ItemRarity.Legendary, 58, "🗡️", 15000),
+            MakeWeapon("Flaming Sword of Eden", ItemRarity.Legendary, 60, "🔥", 16000)
+        };
+        var existingItemNames = new HashSet<string>(
+            await db.Items.Select(item => item.Name).ToListAsync(ct),
+            StringComparer.OrdinalIgnoreCase);
+        var missingWeapons = mythicWeapons
+            .Where(item => !existingItemNames.Contains(item.Name))
+            .ToList();
+        if (missingWeapons.Count > 0)
+        {
+            db.Items.AddRange(missingWeapons);
+            await db.SaveChangesAsync(ct);
+            _log.LogInformation("Seeded {Count} mythic weapons.", missingWeapons.Count);
+        }
+
         if (!await db.Quests.AnyAsync(ct))
         {
             db.Quests.Add(new Quest
@@ -135,6 +161,18 @@ public sealed class SeedDataHostedService : IHostedService
             Level = level,
             Stats = stats,
             LootTable = new List<LootRow>()
+        };
+
+    private static Item MakeWeapon(string name, ItemRarity rarity, int attack, string emoji, int buyPrice) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Name = name,
+            Slot = ItemSlot.Weapon,
+            Rarity = rarity,
+            Emoji = emoji,
+            BuyPrice = buyPrice,
+            StatBonus = new StatBlock(0, attack, 0, 0, 0, 0, 1f)
         };
 
     public Task StopAsync(CancellationToken ct) => Task.CompletedTask;

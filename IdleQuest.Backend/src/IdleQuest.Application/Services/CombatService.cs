@@ -159,7 +159,7 @@ public sealed class CombatService : ICombatService
             player.AddGold(gold);
             player.EnemiesSlain++;
 
-            await GrantRealLoot(player, ct);
+            var lootFound = await GrantRealLoot(player, ct);
             await AdvanceKillQuests(player, ct);
 
             // FIX: also do a partial HP regen on victory so longer play
@@ -176,13 +176,15 @@ public sealed class CombatService : ICombatService
             {
                 xpGained   = xp,
                 goldGained = gold,
-                lootCount  = 1
+                lootCount  = lootFound is null ? 0 : 1
             });
 
             session.Log.Add(new CombatLogLine
             {
                 At       = DateTime.UtcNow,
-                Message  = $"Victory! +{xp} XP, +{gold} Gold",
+                Message  = lootFound is null
+                    ? $"Victory! +{xp} XP, +{gold} Gold"
+                    : $"Victory! +{xp} XP, +{gold} Gold. Found {lootFound}!",
                 Severity = "emerald"
             });
         }
@@ -285,14 +287,48 @@ public sealed class CombatService : ICombatService
 
     // ── Private helpers ─────────────────────────────────────────────────────
 
-    private async Task GrantRealLoot(Player player, CancellationToken ct)
+    private async Task<string?> GrantRealLoot(Player player, CancellationToken ct)
     {
-        if (Rng.NextDouble() > 0.45) return;
+        if (Rng.NextDouble() > 0.45) return null;
 
         var allItems = await _items.GetAllAsync(ct);
-        if (allItems.Count == 0) return;
+        var highestRarity = player.Level switch
+        {
+            >= 27 => ItemRarity.Legendary,
+            >= 15 => ItemRarity.Epic,
+            >= 5 => ItemRarity.Rare,
+            _ => ItemRarity.Uncommon
+        };
+        var eligibleItems = allItems.Where(item => item.Rarity <= highestRarity).ToList();
+        if (eligibleItems.Count == 0) return null;
 
-        var template = allItems[Rng.Next(allItems.Count)];
+        var rarityWeights = new Dictionary<ItemRarity, int>
+        {
+            [ItemRarity.Common] = 10,
+            [ItemRarity.Uncommon] = 30,
+            [ItemRarity.Rare] = 28,
+            [ItemRarity.Epic] = 22,
+            [ItemRarity.Legendary] = 10
+        };
+        var availableRarities = eligibleItems
+            .Select(item => item.Rarity)
+            .Distinct()
+            .ToList();
+        var totalWeight = availableRarities.Sum(rarity => rarityWeights[rarity]);
+        var rarityRoll = Rng.Next(totalWeight);
+        var selectedRarity = availableRarities[0];
+        foreach (var rarity in availableRarities)
+        {
+            rarityRoll -= rarityWeights[rarity];
+            if (rarityRoll < 0)
+            {
+                selectedRarity = rarity;
+                break;
+            }
+        }
+
+        var rarityItems = eligibleItems.Where(item => item.Rarity == selectedRarity).ToList();
+        var template = rarityItems[Rng.Next(rarityItems.Count)];
         player.ItemsFound++;
         player.Inventory.Add(new InventoryEntry
         {
@@ -304,6 +340,7 @@ public sealed class CombatService : ICombatService
                      + template.StatBonus.MaxHp / 10,
             Emoji  = template.Emoji
         });
+        return template.Name;
     }
 
     private async Task AdvanceKillQuests(Player player, CancellationToken ct)

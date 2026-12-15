@@ -892,19 +892,31 @@ function renderInventory() {
 
     const container = document.getElementById('inventory-grid');
     container.innerHTML = '';
+    const equipped = inventoryData.equipped || {};
     inv.forEach(item => {
         const isConsumable = item.slot === 'Consumable';
+        const isEquipped = equipped.weapon?.id === item.id || equipped.armor?.id === item.id;
+        const rarityColor = {
+            Common: 'text-zinc-400',
+            Uncommon: 'text-emerald-400',
+            Rare: 'text-sky-400',
+            Epic: 'text-purple-400',
+            Legendary: 'text-amber-300'
+        }[item.rarity] || 'text-amber-400';
         const div = document.createElement('div');
         div.className = 'bg-zinc-900 border border-amber-400 hover:border-amber-300 transition-colors rounded-2xl p-4 text-center';
         div.innerHTML = `
             <div class="text-5xl mb-3">${item.emoji || '📦'}</div>
             <div class="text-xs font-bold">${item.name}</div>
+            <div class="text-[10px] ${rarityColor} mb-1">${item.rarity || 'Common'}</div>
             <div class="text-[10px] text-amber-400 mb-2">${item.slot}</div>
             <div class="text-emerald-400 text-xs mb-3">${isConsumable ? '❤️ Restores HP' : '+' + item.bonus + ' bonus'}</div>
             <div class="flex gap-1 justify-center">
                 ${isConsumable
                     ? `<button onclick="useItem('${item.id}')" class="text-[9px] bg-emerald-800 hover:bg-emerald-600 px-2 py-1 rounded text-emerald-200">USE</button>`
-                    : `<button onclick="equipItem('${item.id}')" class="text-[9px] bg-amber-900 hover:bg-amber-700 px-2 py-1 rounded text-amber-200">EQUIP</button>`
+                    : isEquipped
+                        ? `<span class="text-[9px] bg-emerald-900 px-2 py-1 rounded text-emerald-200">EQUIPPED</span>`
+                        : `<button onclick="equipItem('${item.id}')" class="text-[9px] bg-amber-900 hover:bg-amber-700 px-2 py-1 rounded text-amber-200">EQUIP</button>`
                 }
                 <button onclick="sellItem('${item.id}')" class="text-[9px] bg-zinc-700 hover:bg-zinc-600 px-2 py-1 rounded text-zinc-300">SELL</button>
             </div>
