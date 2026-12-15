@@ -1,6 +1,7 @@
 using IdleQuest.Application.DTOs;
 using IdleQuest.Domain.Aggregates;
 using IdleQuest.Domain.Enums;
+using IdleQuest.Domain.Progression;
 
 namespace IdleQuest.Application.Mapping;
 
@@ -29,6 +30,9 @@ public static class PlayerMapper
             p.PrestigeLevel,
             st.Attack,
             st.Defense,
+            st.Speed,
+            st.MagicPower,
+            CombatRules.AutoAttackIntervalMilliseconds(p.Class, st.Speed),
             st.MaxHp,
             p.CurrentHp,
             p.Gold,

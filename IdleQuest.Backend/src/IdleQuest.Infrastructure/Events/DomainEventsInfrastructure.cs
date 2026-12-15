@@ -58,7 +58,9 @@ public sealed class PlayerLeveledUpHandler : IDomainEventHandler<PlayerLeveledUp
             e.NewLevel,
             BonusHp = e.BonusStats.MaxHp,
             BonusAtk = e.BonusStats.Attack,
-            BonusDef = e.BonusStats.Defense
+            BonusDef = e.BonusStats.Defense,
+            BonusSpeed = e.BonusStats.Speed,
+            BonusMagic = e.BonusStats.MagicPower
         });
 }
 

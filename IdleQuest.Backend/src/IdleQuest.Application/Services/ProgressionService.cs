@@ -136,6 +136,8 @@ public sealed class ProgressionService : IProgressionService
                     dungeon.Name,
                     dungeon.Emoji,
                     dungeon.RequiredLevel,
+                    dungeon.RecommendedLevelRange,
+                    dungeon.DifficultyDescription,
                     dungeon.ZoneId,
                     dungeon.BossName,
                     dungeon.BossEmoji,

@@ -146,6 +146,7 @@ public sealed class SaveLoadService : ISaveLoadService
             p.CurrentHp = Math.Min(p.CurrentHp, eff.MaxHp);
         }
 
+        p.NormalizeProgressionBalance();
         await _players.UpdateAsync(p, ct);
         return true;
     }

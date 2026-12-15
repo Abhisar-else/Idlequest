@@ -25,6 +25,16 @@ public sealed class SeedDataHostedService : IHostedService
         var db = scope.ServiceProvider.GetRequiredService<IdleQuestDbContext>();
         await db.Database.EnsureCreatedAsync(ct);
 
+        var migratedPlayers = 0;
+        foreach (var player in await db.Players.ToListAsync(ct))
+            if (player.NormalizeProgressionBalance()) migratedPlayers++;
+        if (migratedPlayers > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            _log.LogInformation("Migrated {PlayerCount} player progression records to the balanced progression curve.",
+                migratedPlayers);
+        }
+
         if (!await db.Zones.AnyAsync(ct))
         {
             db.Zones.AddRange(

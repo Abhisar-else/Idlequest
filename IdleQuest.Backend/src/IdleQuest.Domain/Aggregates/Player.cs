@@ -38,13 +38,7 @@ public class Player
 
     public static Player Create(Guid id, string username, string passwordHash, string heroName, CharacterClass cls)
     {
-        var stats = cls switch
-        {
-            CharacterClass.Warrior => new StatBlock(120, 18, 12, 10, 6, 0.05f, 1.5f),
-            CharacterClass.Mage => new StatBlock(80, 10, 10, 8, 26, 0.06f, 1.55f),
-            CharacterClass.Rogue => new StatBlock(95, 16, 10, 16, 8, 0.10f, 1.65f),
-            _ => throw new DomainException("Unknown character class.")
-        };
+        var stats = BuildBaseStatsForLevel(cls, 1, 0);
 
         var p = new Player
         {
@@ -160,18 +154,75 @@ public class Player
     public void ChangeClass(CharacterClass cls)
     {
         Class = cls;
-        var s = cls switch
-        {
-            CharacterClass.Warrior => new StatBlock(120, 18, 12, 10, 6, 0.05f, 1.5f),
-            CharacterClass.Mage => new StatBlock(80, 10, 10, 8, 26, 0.06f, 1.55f),
-            CharacterClass.Rogue => new StatBlock(95, 16, 10, 16, 8, 0.10f, 1.65f),
-            _ => BaseStats
-        };
-        BaseStats = s;
+        BaseStats = BuildBaseStatsForLevel(cls, Level, PrestigeLevel);
         var eff = EffectiveStats();
         CurrentHp = Math.Min(CurrentHp, eff.MaxHp);
         if (CurrentHp <= 0) CurrentHp = eff.MaxHp;
     }
+
+    public bool NormalizeProgressionBalance()
+    {
+        var expectedExperience = ProgressionBalance.ExperienceForNextLevel(Level);
+        var expectedStats = BuildBaseStatsForLevel(Class, Level, PrestigeLevel);
+        var changed = ExperienceToNext != expectedExperience || !StatsMatch(BaseStats, expectedStats);
+        if (!changed) return false;
+
+        if (ExperienceToNext != expectedExperience)
+        {
+            var oldThreshold = Math.Max(1L, ExperienceToNext);
+            var progress = Math.Clamp(Experience / (double)oldThreshold, 0, 0.999999999);
+            Experience = (long)Math.Floor(progress * expectedExperience);
+            ExperienceToNext = expectedExperience;
+        }
+
+        var oldMaxHp = Math.Max(1, BaseStats.MaxHp);
+        var healthRatio = Math.Clamp(CurrentHp / (double)oldMaxHp, 0, 1);
+        BaseStats = expectedStats;
+        CurrentHp = Math.Clamp((int)Math.Round(healthRatio * EffectiveStats().MaxHp), 0, EffectiveStats().MaxHp);
+        return true;
+    }
+
+    private static bool StatsMatch(StatBlock current, StatBlock expected) =>
+        current.MaxHp == expected.MaxHp &&
+        current.Attack == expected.Attack &&
+        current.Defense == expected.Defense &&
+        current.Speed == expected.Speed &&
+        current.MagicPower == expected.MagicPower &&
+        Math.Abs(current.CritChance - expected.CritChance) < 0.00001f &&
+        Math.Abs(current.CritMultiplier - expected.CritMultiplier) < 0.0001f;
+
+    public static StatBlock BuildBaseStatsForLevel(CharacterClass characterClass, int level, int prestigeLevel)
+    {
+        var safeLevel = Math.Max(1, level);
+        var levelsGained = safeLevel - 1;
+        var startingStats = StartingStats(characterClass, prestigeLevel);
+        var growth = LevelGrowth(characterClass, prestigeLevel);
+        var critMultiplier = (float)(startingStats.CritMultiplier * Math.Pow(growth.CritMultiplier, levelsGained));
+        return new StatBlock(
+            checked(startingStats.MaxHp + growth.MaxHp * levelsGained),
+            checked(startingStats.Attack + growth.Attack * levelsGained),
+            checked(startingStats.Defense + growth.Defense * levelsGained),
+            checked(startingStats.Speed + growth.Speed * levelsGained),
+            checked(startingStats.MagicPower + growth.MagicPower * levelsGained),
+            startingStats.CritChance + growth.CritChance * levelsGained,
+            critMultiplier);
+    }
+
+    private static StatBlock StartingStats(CharacterClass characterClass, int prestigeLevel) => characterClass switch
+    {
+        CharacterClass.Warrior => new StatBlock(120, 18 + prestigeLevel * 2, 12, 10, 6, 0.05f, 1.5f),
+        CharacterClass.Mage => new StatBlock(80, 10 + prestigeLevel * 2, 10, 8, 26 + prestigeLevel, 0.06f, 1.55f),
+        CharacterClass.Rogue => new StatBlock(95, 16 + prestigeLevel * 2, 10, 16, 8, 0.10f, 1.65f),
+        _ => throw new DomainException("Unknown character class.")
+    };
+
+    private static StatBlock LevelGrowth(CharacterClass characterClass, int prestigeLevel) => characterClass switch
+    {
+        CharacterClass.Warrior => new StatBlock(14, 4 + prestigeLevel, 2 + prestigeLevel / 2, 1, 0, 0.002f, 1.01f),
+        CharacterClass.Mage => new StatBlock(14, 2 + prestigeLevel, 1 + prestigeLevel / 2, 1, 4 + prestigeLevel / 2, 0.001f, 1.005f),
+        CharacterClass.Rogue => new StatBlock(10, 4 + prestigeLevel, 1 + prestigeLevel / 2, 2, 0, 0.005f, 1.01f),
+        _ => throw new DomainException("Unknown character class.")
+    };
 
     public void GainExperience(long amount)
     {
@@ -187,14 +238,12 @@ public class Player
     private void LevelUp()
     {
         Level++;
-        ExperienceToNext = Math.Max(100, (long)(ExperienceToNext * 1.45));
-        var bonusHp = (int)(BaseStats.MaxHp * 0.15);
-        var bonusAtk = 4 + PrestigeLevel;
-        var bonusDef = 2 + PrestigeLevel / 2;
-        BaseStats = BaseStats.Add(new StatBlock(bonusHp, bonusAtk, bonusDef, 1, 1, 0.002f, 1.01f));
+        ExperienceToNext = ProgressionBalance.ExperienceForNextLevel(Level);
+        var growth = LevelGrowth(Class, PrestigeLevel);
+        BaseStats = BaseStats.Add(growth);
         var eff = EffectiveStats();
         CurrentHp = eff.MaxHp;
-        Raise(new PlayerLeveledUp(Id, Level, new StatBlock(bonusHp, bonusAtk, bonusDef, 0, 0, 0, 1f)));
+        Raise(new PlayerLeveledUp(Id, Level, growth));
     }
 
     public void AddGold(long g) => Gold = Math.Max(0, Gold + g);
@@ -558,15 +607,9 @@ public class Player
         PrestigeLevel++;
         Level = 1;
         Experience = 0;
-        ExperienceToNext = 420;
+        ExperienceToNext = ProgressionBalance.ExperienceForNextLevel(Level);
         Gold = Math.Max(Gold, 120);
-        BaseStats = Class switch
-        {
-            CharacterClass.Warrior => new StatBlock(120, 18 + PrestigeLevel * 2, 12, 10, 6, 0.05f, 1.5f),
-            CharacterClass.Mage => new StatBlock(80, 10 + PrestigeLevel * 2, 10, 8, 26 + PrestigeLevel, 0.06f, 1.55f),
-            CharacterClass.Rogue => new StatBlock(95, 16 + PrestigeLevel * 2, 10, 16, 8, 0.10f, 1.65f),
-            _ => BaseStats
-        };
+        BaseStats = BuildBaseStatsForLevel(Class, Level, PrestigeLevel);
         CurrentHp = EffectiveStats().MaxHp;
         Raise(new PrestigeCompleted(Id, PrestigeLevel));
     }

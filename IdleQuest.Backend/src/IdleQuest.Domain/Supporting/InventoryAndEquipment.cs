@@ -75,6 +75,8 @@ public sealed record DungeonDefinition(
     string Name,
     string Emoji,
     int RequiredLevel,
+    string RecommendedLevelRange,
+    string DifficultyDescription,
     int ZoneId,
     string BossName,
     string BossEmoji,

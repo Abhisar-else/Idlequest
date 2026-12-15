@@ -80,9 +80,13 @@ public sealed class CombatService : ICombatService
             await _sessions.UpdateAsync(existing, ct);
         }
 
-        var enemy  = await _enemies.GetRandomForZoneAsync(zoneId, ct);
-        var maxHp  = Math.Max(20, enemy.Stats.MaxHp + enemy.Level * 4);
-        var atk    = Math.Max(5,  enemy.Stats.Attack + enemy.Level * 2);
+        var enemy  = await _enemies.GetRandomForZoneAsync(zoneId, player.Level, ct);
+        var scaledEnemy = CombatRules.ScaleNormalEnemy(
+            enemy.Stats.MaxHp,
+            enemy.Stats.Attack,
+            enemy.Level,
+            player.Level);
+        var enemyLevel = scaledEnemy.Level;
 
         var session = new CombatSession
         {
@@ -91,10 +95,10 @@ public sealed class CombatService : ICombatService
             EnemyEntityId = enemy.Id,
             EnemyName     = enemy.Name,
             EnemyEmoji    = enemy.Emoji,
-            EnemyLevel    = enemy.Level,
-            EnemyHp       = maxHp,
-            EnemyMaxHp    = maxHp,
-            EnemyAttack   = atk,
+            EnemyLevel    = enemyLevel,
+            EnemyHp       = scaledEnemy.MaxHp,
+            EnemyMaxHp    = scaledEnemy.MaxHp,
+            EnemyAttack   = scaledEnemy.Attack,
             ZoneId        = zoneId,
             Result        = CombatResult.Ongoing,
             Log           = new List<CombatLogLine>()
@@ -204,24 +208,16 @@ public sealed class CombatService : ICombatService
         var enchantment = enchantmentId is null
             ? null
             : ProgressionCatalog.FindEnchantment(enchantmentId);
-        var critical = Rng.NextDouble() < eff.CritChance;
-        var dmg = Math.Max(6, (int)(eff.Attack * (0.55 + Rng.NextDouble() * 0.55)));
-        if (critical)
-            dmg = (int)(dmg * eff.CritMultiplier);
-        if (enchantment?.Id == "shadow" && critical)
-            dmg = (int)(dmg * 1.50f);
-        if (enchantment?.Id == "holy" && IsUndeadOrDemon(session.EnemyName))
-            dmg = (int)(dmg * 1.35f);
-        if (enchantment?.Id == "lightning" && Rng.NextDouble() < 0.25)
-            dmg += Math.Max(4, (int)(eff.Attack * 0.35f));
-
-        session.EnemyHp -= dmg;
-        var enchantmentDamage = 0;
-        if (enchantment?.Id == "fire")
-            enchantmentDamage = Math.Max(3, dmg / 4);
-        else if (enchantment?.Id == "poison")
-            enchantmentDamage = Math.Max(4, dmg / 3);
-        session.EnemyHp -= enchantmentDamage;
+        var attack = CombatRules.ResolvePlayerAttack(
+            player.Class,
+            eff,
+            enchantment?.Id,
+            session.EnemyName,
+            Rng.NextDouble(),
+            Rng.NextDouble(),
+            Rng.NextDouble(),
+            Rng.NextDouble());
+        session.EnemyHp -= attack.TotalDamage;
 
         if (enchantment?.Id == "ice")
             session.EnemyAttack = Math.Max(1, (int)(session.EnemyAttack * 0.80f));
@@ -229,19 +225,37 @@ public sealed class CombatService : ICombatService
         session.Log.Add(new CombatLogLine
         {
             At       = DateTime.UtcNow,
-            Message  = critical
-                ? $"Critical hit for {dmg}!"
-                : $"You hit for {dmg}",
+            Message  = attack.Critical
+                ? $"Critical hit for {attack.AttackDamage}!"
+                : $"You hit for {attack.AttackDamage}",
             Severity = "orange"
         });
-        if (enchantmentDamage > 0)
+        if (attack.MagicDamage > 0)
         {
             session.Log.Add(new CombatLogLine
             {
                 At = DateTime.UtcNow,
-                Message = $"{enchantment!.Name} dealt {enchantmentDamage} {(
+                Message = $"Arcane spell dealt {attack.MagicDamage} bonus damage",
+                Severity = "sky"
+            });
+        }
+        if (attack.EnchantmentDamage > 0)
+        {
+            session.Log.Add(new CombatLogLine
+            {
+                At = DateTime.UtcNow,
+                Message = $"{enchantment!.Name} dealt {attack.EnchantmentDamage} {(
                     enchantment.Id == "fire" ? "burn" : "poison")} damage",
                 Severity = "purple"
+            });
+        }
+        if (attack.ChainDamage > 0)
+        {
+            session.Log.Add(new CombatLogLine
+            {
+                At = DateTime.UtcNow,
+                Message = $"Lightning chained for {attack.ChainDamage} bonus damage",
+                Severity = "sky"
             });
         }
         if (enchantment?.Id == "ice")
@@ -261,7 +275,8 @@ public sealed class CombatService : ICombatService
             session.EnemyHp = 0;
 
             var dungeon = ProgressionCatalog.FindDungeonByEnemyId(session.EnemyEntityId);
-            var xp = dungeon?.XpReward ?? 60 + session.EnemyLevel * 12 + Rng.Next(40);
+            var xp = dungeon?.XpReward ?? CombatRules.NormalExperienceReward(
+                player.Level, session.EnemyLevel, Rng.NextDouble());
             var baseGold = dungeon?.GoldReward ?? 18 + Rng.Next(45) + session.EnemyLevel * 2;
             var gold = (long)Math.Round(baseGold * player.GoldMultiplier);
 
@@ -315,13 +330,17 @@ public sealed class CombatService : ICombatService
         else
         {
             // ── Enemy retaliates ──────────────────────────────────────────
-            var enemyDmg = Math.Max(4, session.EnemyAttack - eff.Defense / 3 + Rng.Next(6));
+            var evades = Rng.NextDouble() < CombatRules.EvasionChance(player.Class, eff.Speed);
+            var enemyDmg = evades
+                ? 0
+                : CombatRules.EnemyDamage(session.EnemyAttack, eff.Defense, Rng.Next(6),
+                    player.Class, eff.MagicPower);
             player.CurrentHp = Math.Max(0, player.CurrentHp - enemyDmg);
             session.Log.Add(new CombatLogLine
             {
                 At       = DateTime.UtcNow,
-                Message  = $"Enemy hits for {enemyDmg}",
-                Severity = "red"
+                Message  = evades ? "You evaded the enemy's attack!" : $"Enemy hits for {enemyDmg}",
+                Severity = evades ? "sky" : "red"
             });
 
             if (player.CurrentHp <= 0)
@@ -397,7 +416,7 @@ public sealed class CombatService : ICombatService
         if (offline < TimeSpan.Zero) offline = TimeSpan.Zero;
 
         var capped = Math.Min(8.0, offline.TotalHours);
-        var xp     = (long)(capped * (12 + player.Level * 3));
+        var xp     = (long)(capped * CombatRules.IdleExperiencePerHour(player.Level));
         var gold = (long)(capped * (8 + player.Level * 2) * player.GoldMultiplier);
 
         player.GainExperience(xp);
@@ -432,14 +451,14 @@ public sealed class CombatService : ICombatService
 
         var rarityWeights = new Dictionary<ItemRarity, int>
         {
-            [ItemRarity.Common] = 10,
-            [ItemRarity.Uncommon] = 20,
+            [ItemRarity.Common] = 60,
+            [ItemRarity.Uncommon] = 30,
             [ItemRarity.Rare] = 20,
-            [ItemRarity.Epic] = 18,
-            [ItemRarity.Legendary] = 14,
-            [ItemRarity.Mythic] = 10,
-            [ItemRarity.Divine] = 4,
-            [ItemRarity.Cursed] = 4
+            [ItemRarity.Epic] = 12,
+            [ItemRarity.Legendary] = 8,
+            [ItemRarity.Mythic] = 4,
+            [ItemRarity.Divine] = 2,
+            [ItemRarity.Cursed] = 2
         };
         var availableRarities = eligibleItems
             .Select(item => item.Rarity)
@@ -484,13 +503,6 @@ public sealed class CombatService : ICombatService
         var material = ProgressionCatalog.FindMaterial(materialId);
         return $"{quantity} {material?.Name ?? "materials"}";
     }
-
-    private static bool IsUndeadOrDemon(string enemyName) =>
-        enemyName.Contains("Wraith", StringComparison.OrdinalIgnoreCase) ||
-        enemyName.Contains("Undead", StringComparison.OrdinalIgnoreCase) ||
-        enemyName.Contains("Demon", StringComparison.OrdinalIgnoreCase) ||
-        enemyName.Contains("Devil", StringComparison.OrdinalIgnoreCase) ||
-        enemyName.Contains("Shadow", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsRarityUnlocked(ItemRarity rarity, int level) => rarity switch
     {

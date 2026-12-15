@@ -393,6 +393,14 @@
                         <div class="flex items-center gap-x-2 mb-2"><i class="fa-solid fa-shield-halved text-sky-400"></i><span class="font-mono">DEF</span></div>
                         <div id="def-value" class="text-3xl font-bold text-sky-300">0</div>
                     </div>
+                    <div>
+                        <div class="flex items-center gap-x-2 mb-2"><i class="fa-solid fa-wind text-emerald-400"></i><span class="font-mono">SPD</span></div>
+                        <div id="spd-value" class="text-2xl font-bold text-emerald-300">0</div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-x-2 mb-2"><i class="fa-solid fa-wand-magic-sparkles text-violet-400"></i><span class="font-mono">MAG</span></div>
+                        <div id="mag-value" class="text-2xl font-bold text-violet-300">0</div>
+                    </div>
                 </div>
                 <div class="bg-zinc-900 border border-amber-400 p-3 rounded-xl">
                     <div class="flex items-center justify-between gap-3">
@@ -838,7 +846,8 @@ function updateUI() {
     const p = player;
 
     // PlayerSummaryDto fields (camelCase): heroName, username, class, level, experience,
-    // experienceToNext, attack, defense, maxHp, currentHp, gold, currentZoneId,
+    // experienceToNext, attack, defense, speed, magicPower, autoAttackIntervalMs,
+    // maxHp, currentHp, gold, currentZoneId,
     // currentZoneName, enemiesSlain, itemsFound
     // NOTE: activeQuests, inventory, equipped are NOT in PlayerSummaryDto.
 
@@ -872,6 +881,8 @@ function updateUI() {
     // FIX: p.attack and p.defense are direct fields from PlayerSummaryDto (no effectiveStats wrapper)
     document.getElementById('atk-value').textContent = p.attack  || 0;
     document.getElementById('def-value').textContent = p.defense || 0;
+    document.getElementById('spd-value').textContent = p.speed || 0;
+    document.getElementById('mag-value').textContent = p.magicPower || 0;
     document.getElementById('gold').textContent      = p.gold;
 
     document.getElementById('enemies-slain').textContent = p.enemiesSlain || 0;
@@ -1523,6 +1534,7 @@ function renderProgression() {
                     <div>
                         <div class="text-xs font-bold">${dungeon.name}</div>
                         <div class="text-[9px] text-red-300">${dungeon.bossName} • ${dungeon.bossHp} HP • ${dungeon.bossAttack} ATK</div>
+                        <div class="text-[9px] text-amber-300 mt-1">Recommended Lv ${dungeon.recommendedLevelRange} • ${dungeon.difficultyDescription}</div>
                         <div class="text-[9px] text-zinc-400">Unlocks ${dungeon.companionName} • Victories: ${dungeon.victories}</div>
                     </div>
                 </div>
@@ -1891,7 +1903,7 @@ function startAutoCombat() {
     autoCombatTimer = setInterval(async () => {
         if (!activeCombat || !autoMode) { stopAutoCombat(); return; }
         await manualAttack();
-    }, AUTO_MS);
+    }, player?.autoAttackIntervalMs || AUTO_MS);
 }
 
 function stopAutoCombat() {

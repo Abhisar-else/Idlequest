@@ -47,16 +47,16 @@ public static class ProgressionCatalog
 
     public static IReadOnlyList<DungeonDefinition> Dungeons { get; } =
     [
-        new("forest-guardian", "Whispering Woods Raid", "🌲", 1, 1,
-            "Forest Guardian", "🐻", 320, 22, 320, 260, "forest-wolf", "goblin-tooth", 4),
-        new("shadow-tyrant", "Shadow Forest Raid", "🌑", 8, 2,
-            "Shadow Tyrant", "🦇", 760, 42, 720, 620, "shadow-raven", "shadow-essence", 6),
-        new("dragon-king", "Dragon Peaks Raid", "🏔️", 27, 4,
-            "Dragon King", "🐉", 2200, 82, 1800, 1600, "baby-drake", "dragon-scale", 8),
-        new("divine-sentinel", "Cursed Ruins Raid", "🏛️", 40, 3,
-            "Divine Sentinel", "👼", 3400, 105, 2800, 2400, "guardian-angel", "ancient-core", 8),
-        new("phoenix-sovereign", "Mythic Ember Dungeon", "🔥", 45, 4,
-            "Phoenix Sovereign", "🔥", 5200, 135, 4200, 3800, "ancient-phoenix", "dragon-scale", 12)
+        new("forest-guardian", "Whispering Woods Raid", "🌲", 5, "4-5", "First boss; a moderate endurance fight.", 1,
+            "Forest Guardian", "🐻", 310, 25, ProgressionBalance.ExperienceForNextLevel(5), 260, "forest-wolf", "goblin-tooth", 4),
+        new("shadow-tyrant", "Shadow Forest Raid", "🌑", 12, "10-12", "Harder hits and a longer battle.", 2,
+            "Shadow Tyrant", "🦇", 1150, 24, ProgressionBalance.ExperienceForNextLevel(12), 620, "shadow-raven", "shadow-essence", 6),
+        new("dragon-king", "Dragon Peaks Raid", "🏔️", 30, "27-30", "Heavy attacks reward strong defense.", 4,
+            "Dragon King", "🐉", 2000, 56, ProgressionBalance.ExperienceForNextLevel(30), 1600, "baby-drake", "dragon-scale", 8),
+        new("divine-sentinel", "Cursed Ruins Raid", "🏛️", 42, "40-42", "A dangerous endurance fight.", 3,
+            "Divine Sentinel", "👼", 3200, 66, ProgressionBalance.ExperienceForNextLevel(42), 2400, "guardian-angel", "ancient-core", 8),
+        new("phoenix-sovereign", "Mythic Ember Dungeon", "🔥", 45, "45+", "The toughest current boss; prepare for a long fight.", 4,
+            "Phoenix Sovereign", "🔥", 3500, 70, ProgressionBalance.ExperienceForNextLevel(45), 3800, "ancient-phoenix", "dragon-scale", 12)
     ];
 
     public static IReadOnlyList<EnchantmentDefinition> Enchantments { get; } =
@@ -88,7 +88,7 @@ public static class ProgressionCatalog
     public static IReadOnlyList<StoryChapterDefinition> StoryChapters { get; } =
     [
         new("forest-guardian", "I", "The Whispering Woods", "The Awakening",
-            "Whispering Woods", "🌲", 1, "forest-guardian", "Forest Guardian",
+            "Whispering Woods", "🌲", 5, "forest-guardian", "Forest Guardian",
             "forest-wolf",
             "The world has forgotten the light. Your journey has not. You begin with a Rusty Sword, a Cloth Tunic, and the determination to survive.",
             "The guardian falls to its knees. The darkness leaves its body, revealing a small wolf hiding behind the ancient throne. It approaches you, sensing that your journey has only begun.",
@@ -96,7 +96,7 @@ public static class ProgressionCatalog
             "The last protector of the Whispering Woods.",
             "Goblin Scouts and Forest Trolls roam the woods, carrying fragments of the guardian's broken covenant."),
         new("shadow-tyrant", "II", "The Shadow Forest", "The First Fragment",
-            "Shadow Forest", "🌑", 8, "shadow-tyrant", "Shadow Tyrant",
+            "Shadow Forest", "🌑", 12, "shadow-tyrant", "Shadow Tyrant",
             "shadow-raven",
             "Beyond the woods lies a forest where sunlight has not reached for a hundred years. The souls of fallen warriors wander endlessly.",
             "As the tyrant disappears, a raven descends from the darkness. It carries a fragment of an ancient map. Dragon Peaks waits beyond the forgotten runes.",
@@ -104,7 +104,7 @@ public static class ProgressionCatalog
             "A messenger who remembers the forgotten souls.",
             "Shadow Wraiths stalk the forest, feeding on memories stolen from fallen warriors."),
         new("dragon-king", "III", "Dragon Peaks", "The Dragon's Oath",
-            "Dragon Peaks", "🏔️", 27, "dragon-king", "Dragon King",
+            "Dragon Peaks", "🏔️", 30, "dragon-king", "Dragon King",
             "baby-drake",
             "The third seal lies beyond the mountains, guarded by creatures older than human kingdoms.",
             "The dragon's flames disappear. A young drake emerges from the ashes, believing you may be the last person capable of saving its kind.",
@@ -112,7 +112,7 @@ public static class ProgressionCatalog
             "The final descendant of the ancient dragons.",
             "Young Drakes guard the mountain paths and remember the old oath of the skies."),
         new("divine-sentinel", "IV", "The Cursed Ruins", "The Sacred Gate",
-            "Cursed Ruins", "🏛️", 40, "divine-sentinel", "Divine Sentinel",
+            "Cursed Ruins", "🏛️", 42, "divine-sentinel", "Divine Sentinel",
             "guardian-angel",
             "The fourth seal is hidden in a kingdom that once stood closest to the heavens. Its people became afraid when the Hollow King promised eternal life.",
             "The sentinel lowers its weapon. For the first time in centuries, the temple doors open. The final seal belongs to the one who began this darkness.",

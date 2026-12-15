@@ -2,6 +2,7 @@ using IdleQuest.Application.Interfaces.Repositories;
 using IdleQuest.Domain;
 using IdleQuest.Domain.Aggregates;
 using IdleQuest.Domain.Enums;
+using IdleQuest.Domain.Progression;
 using IdleQuest.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -53,7 +54,6 @@ public sealed class ItemRepository : IItemRepository
 public sealed class EnemyRepository : IEnemyRepository
 {
     private readonly IdleQuestDbContext _db;
-    private static readonly Random Rng = new();
 
     public EnemyRepository(IdleQuestDbContext db) => _db = db;
 
@@ -63,11 +63,12 @@ public sealed class EnemyRepository : IEnemyRepository
     public Task<List<Enemy>> GetByZoneAsync(int zoneId, CancellationToken ct = default) =>
         _db.Enemies.AsNoTracking().Where(e => e.ZoneId == zoneId).ToListAsync(ct);
 
-    public async Task<Enemy> GetRandomForZoneAsync(int zoneId, CancellationToken ct = default)
+    public async Task<Enemy> GetRandomForZoneAsync(int zoneId, int playerLevel, CancellationToken ct = default)
     {
         var enemies = await GetByZoneAsync(zoneId, ct);
         if (enemies.Count == 0) throw new DomainException($"No enemies in zone {zoneId}.");
-        return enemies[Rng.Next(enemies.Count)];
+        var eligible = ProgressionBalance.EligibleEnemies(enemies, playerLevel);
+        return eligible[Random.Shared.Next(eligible.Count)];
     }
 }
 
