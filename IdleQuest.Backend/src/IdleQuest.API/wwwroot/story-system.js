@@ -108,7 +108,8 @@
 
     function artworkFor(chapter, kind) {
         const suffix = kind === "companion" ? "companion" : kind === "boss" ? "boss" : "chapter";
-        return `/story-art/${chapter.id}-${suffix}.svg`;
+        const artworkId = kind === "companion" ? chapter.companionId : chapter.id;
+        return `/story-art/${artworkId}-${suffix}.svg`;
     }
 
     function renderStorybook(chapter, pageIndex = 0) {
