@@ -24,14 +24,21 @@
         @keyframes spin { to { transform: rotate(360deg); } }
         html, body { min-width: 320px; overflow-x: hidden; }
         #game-screen { width: 100%; }
+        @media (max-width: 1279px) {
+            #game-screen { max-width: none; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+            .mobile-bottom-nav {
+                height: calc(68px + env(safe-area-inset-bottom));
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+            .mobile-tab { min-width: 0; padding-inline: 2px; }
+            .mobile-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        }
         @media (max-width: 1023px) {
-            #game-screen { max-width: none; padding-bottom: 76px; }
             #game-content { display: block; }
-            .mobile-bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
         }
         @media (max-width: 640px) {
             .character-avatar { width: 88px; height: 88px; font-size: 40px; }
-            #toast { left: 12px; right: 12px; bottom: 88px; }
+            #toast { left: 12px; right: 12px; bottom: calc(88px + env(safe-area-inset-bottom)); }
         }
     </style>
 </head>
@@ -108,7 +115,7 @@
             </div>
         </div>
 
-        <div class="hidden lg:flex items-center gap-x-8 text-sm">
+        <div class="hidden xl:flex items-center gap-x-8 text-sm">
             <div onclick="switchTab(0)" id="tab-0" class="tab-button flex items-center gap-x-2 px-5 py-2 hover:bg-amber-900 rounded cursor-pointer border border-transparent active">
                 <i class="fa-solid fa-house"></i><span>DASHBOARD</span>
             </div>
@@ -370,7 +377,7 @@
 </div>
 
 <!-- MOBILE / TABLET NAVIGATION -->
-<nav id="mobile-nav" class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-black border-t-2 border-amber-400 grid grid-cols-5 h-[68px] hidden">
+<nav id="mobile-nav" class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 xl:hidden bg-black border-t-2 border-amber-400 grid grid-cols-5 h-[68px] hidden">
     <button onclick="switchTab(0)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-amber-300" data-tab="0">
         <i class="fa-solid fa-house text-base"></i><span>DASHBOARD</span>
     </button>
