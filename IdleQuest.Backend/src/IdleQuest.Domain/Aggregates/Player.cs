@@ -222,6 +222,9 @@ public class Player
             ItemRarity.Rare => 8,
             ItemRarity.Epic => 14,
             ItemRarity.Legendary => 22,
+            ItemRarity.Mythic => 30,
+            ItemRarity.Divine => 40,
+            ItemRarity.Cursed => 5,
             _ => 2
         });
         AddGold(price);
