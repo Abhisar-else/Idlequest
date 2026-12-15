@@ -292,23 +292,21 @@ public sealed class CombatService : ICombatService
         if (Rng.NextDouble() > 0.45) return null;
 
         var allItems = await _items.GetAllAsync(ct);
-        var highestRarity = player.Level switch
-        {
-            >= 27 => ItemRarity.Legendary,
-            >= 15 => ItemRarity.Epic,
-            >= 5 => ItemRarity.Rare,
-            _ => ItemRarity.Uncommon
-        };
-        var eligibleItems = allItems.Where(item => item.Rarity <= highestRarity).ToList();
+        var eligibleItems = allItems
+            .Where(item => IsRarityUnlocked(item.Rarity, player.Level))
+            .ToList();
         if (eligibleItems.Count == 0) return null;
 
         var rarityWeights = new Dictionary<ItemRarity, int>
         {
             [ItemRarity.Common] = 10,
-            [ItemRarity.Uncommon] = 30,
-            [ItemRarity.Rare] = 28,
-            [ItemRarity.Epic] = 22,
-            [ItemRarity.Legendary] = 10
+            [ItemRarity.Uncommon] = 20,
+            [ItemRarity.Rare] = 20,
+            [ItemRarity.Epic] = 18,
+            [ItemRarity.Legendary] = 14,
+            [ItemRarity.Mythic] = 10,
+            [ItemRarity.Divine] = 4,
+            [ItemRarity.Cursed] = 4
         };
         var availableRarities = eligibleItems
             .Select(item => item.Rarity)
@@ -342,6 +340,18 @@ public sealed class CombatService : ICombatService
         });
         return template.Name;
     }
+
+    private static bool IsRarityUnlocked(ItemRarity rarity, int level) => rarity switch
+    {
+        ItemRarity.Common or ItemRarity.Uncommon => true,
+        ItemRarity.Rare => level >= 5,
+        ItemRarity.Epic => level >= 15,
+        ItemRarity.Cursed => level >= 25,
+        ItemRarity.Legendary => level >= 27,
+        ItemRarity.Mythic => level >= 35,
+        ItemRarity.Divine => level >= 40,
+        _ => false
+    };
 
     private async Task AdvanceKillQuests(Player player, CancellationToken ct)
     {

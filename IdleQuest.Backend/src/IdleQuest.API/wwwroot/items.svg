@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <symbol id="david-sling" viewBox="0 0 32 32">
+    <path fill="#38251a" d="M5 4h4v8h4v5h-4v-4H5zm18 0h4v9h-4v4h-4v-5h4z"/>
+    <path fill="#b87936" d="M8 11h4v5h8v-5h4v8h-4v3h-8v-3H8z"/>
+    <path fill="#f3cf75" d="M13 18h6v4h-6z"/>
+    <path fill="#c6d5e0" d="M14 24h4v4h-4z"/>
+  </symbol>
+  <symbol id="staff-moses" viewBox="0 0 32 32">
+    <path fill="#50361e" d="M13 11h6v18h-6z"/>
+    <path fill="#c78d43" d="M14 12h3v16h-3z"/>
+    <path fill="#eacb68" d="M11 5h10v7H11z"/>
+    <path fill="#58c7b1" d="M12 7h3v3h-3zm6 0h3v3h-3zM15 10h4v3h-4z"/>
+    <path fill="#fff0a0" d="M15 3h4v3h-4z"/>
+  </symbol>
+  <symbol id="sword-goliath" viewBox="0 0 32 32">
+    <path fill="#293448" d="M24 2h5v9h-4v5h-4v5h-4v4h-4v-4h4v-5h4v-5h4V6h-1z"/>
+    <path fill="#d5e5ee" d="M24 4h2v5h-2v5h-3v4h-3v4h-3v-3h3v-4h3v-5h3z"/>
+    <path fill="#bd873a" d="M11 19h4v4h-4v4H8v-4h3z"/>
+    <path fill="#f0cf75" d="M6 22h7v3H6zM9 26h3v4H9z"/>
+  </symbol>
+  <symbol id="shield-faith" viewBox="0 0 32 32">
+    <path fill="#342b48" d="M5 4h22v16l-11 9L5 20z"/>
+    <path fill="#c3a84f" d="M8 7h16v12l-8 7-8-7z"/>
+    <path fill="#dce8f0" d="M14 9h4v5h5v4h-5v5h-4v-5H9v-4h5z"/>
+    <path fill="#f7e9ae" d="M15 10h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/>
+  </symbol>
+  <symbol id="ark-covenant" viewBox="0 0 32 32">
+    <path fill="#573516" d="M4 10h24v15H4zM2 12h3v12H2zm25 0h3v12h-3z"/>
+    <path fill="#d69d42" d="M6 12h20v10H6z"/>
+    <path fill="#f4d276" d="M8 14h16v2H8zm0 4h16v2H8zM11 7h3v5h-3zm7 0h3v5h-3z"/>
+    <path fill="#a96c2d" d="M13 16h6v3h-6z"/>
+  </symbol>
+  <symbol id="flaming-sword" viewBox="0 0 32 32">
+    <path fill="#682a20" d="M23 2h5v8h-4v5h-4v5h-4v4h-4v-4h4v-5h4v-5h4V6h-1z"/>
+    <path fill="#fff0a0" d="M24 3h2v5h-2v5h-3v4h-3v4h-3v-2h3v-4h3v-5h3z"/>
+    <path fill="#d68b38" d="M11 19h4v4h-4v4H8v-4h3z"/>
+    <path fill="#f7cc55" d="M5 21h5v3H5zm10-17h3v4h-3zM20 2h3v3h-3z"/>
+  </symbol>
+  <symbol id="primordial-fang" viewBox="0 0 32 32">
+    <path fill="#2c3040" d="M8 3h16v5h4v8h-4v8h-5v5h-7v-5H7v-8H4V8h4z"/>
+    <path fill="#dce8d0" d="M10 6h12v5h3v5h-3v7h-5v5h-2v-8h-4v-5H8v-5h2z"/>
+    <path fill="#9dc5c2" d="M12 9h7v3h-7zm-1 6h6v3h-6z"/>
+    <path fill="#f1f0d6" d="M16 19h3v7h-3z"/>
+  </symbol>
+  <symbol id="seraphic-edge" viewBox="0 0 32 32">
+    <path fill="#34415b" d="M22 3h5v8h-4v5h-4v5h-4v5h-4v-5h4v-5h4v-5h4V7h-1z"/>
+    <path fill="#eaf4fb" d="M23 4h2v5h-2v5h-3v4h-3v4h-3v3h-2v-3h3v-4h3v-4h3v-5h2z"/>
+    <path fill="#e8bd54" d="M10 20h5v4h-5v4H7v-4h3z"/>
+    <path fill="#fff1a8" d="M3 9h5v3h4v3H8v-3H3zm19 13h5v3h-5z"/>
+  </symbol>
+  <symbol id="wardens-six-shooter" viewBox="0 0 32 32">
+    <path fill="#392b23" d="M3 10h5V7h13v3h7v7h-8v4h-4v8h-7v-4h3v-7H8v-3H3z"/>
+    <path fill="#b87937" d="M6 11h14v4H8v4h7v3h-4v5H9v-5h2v-5H6z"/>
+    <path fill="#d8bd69" d="M20 11h5v4h-5zm-9-2h6v2h-6z"/>
+    <path fill="#6d4930" d="M3 11h4v4H3zm6 10h4v3H9z"/>
+  </symbol>
+  <symbol id="banishment-dagger" viewBox="0 0 32 32">
+    <path fill="#263449" d="M23 3h5v8h-4v5h-4v5h-4v4h-4v-4h4v-5h4v-5h4V7h-1z"/>
+    <path fill="#d2e7ee" d="M24 4h2v5h-2v5h-3v4h-3v4h-3v-2h3v-4h3v-5h3z"/>
+    <path fill="#7541a5" d="M11 19h4v4h-4v5H8v-5h3z"/>
+    <path fill="#d9b2f3" d="M5 21h5v3H5zm5-5h3v3h-3z"/>
+  </symbol>
+  <symbol id="reapers-crescent" viewBox="0 0 32 32">
+    <path fill="#272b41" d="M20 2h7v5h-5v4h-4v5h-4v5h-4v5H6v4H3v-5h4v-5h4v-5h4v-5h4V5h1z"/>
+    <path fill="#d8e6e9" d="M21 4h4v2h-4v5h-4v5h-4v5h-4v5H6v-2h3v-5h4v-5h4v-5h4z"/>
+    <path fill="#b68b49" d="M14 17h4v5h-4v6h-3v-6h3z"/>
+    <path fill="#f1d778" d="M11 27h3v3h-3z"/>
+  </symbol>
+  <symbol id="oathbreakers-sigil" viewBox="0 0 32 32">
+    <path fill="#32263e" d="M6 4h20v4h3v16h-4v4H7v-4H3V8h3z"/>
+    <path fill="#8a365c" d="M8 7h16v3h3v12h-3v3H8v-3H5V10h3z"/>
+    <path fill="#e3a15e" d="M14 7h4v5h4v4h-4v8h-4v-8h-4v-4h4z"/>
+    <path fill="#f4d785" d="M15 8h2v4h4v2h-4v8h-2v-8h-4v-2h4z"/>
+  </symbol>
+  <symbol id="grimoire-hollow-names" viewBox="0 0 32 32">
+    <path fill="#302336" d="M4 5h10v2h4V5h10v22H17l-2 2-2-2H4z"/>
+    <path fill="#793c50" d="M6 7h8v17H6zm12 0h8v17h-8z"/>
+    <path fill="#d6b66a" d="M14 7h4v19h-4zM8 10h4v2H8zm0 4h4v2H8zm12-4h4v2h-4zm0 4h4v2h-4z"/>
+    <path fill="#f0dfab" d="M15 9h2v14h-2z"/>
+  </symbol>
+  <symbol id="dawnfire-gauntlet" viewBox="0 0 32 32">
+    <path fill="#3c3048" d="M8 15h4V6h4v7h2V4h4v9h2V7h4v12l-4 5v5H9v-5l-4-5v-6h3z"/>
+    <path fill="#c6813d" d="M9 16h14v7l-3 4h-8l-3-4z"/>
+    <path fill="#f1c858" d="M12 7h2v8h-2zm6-1h2v9h-2zm6 3h2v7h-2z"/>
+    <path fill="#fff1a0" d="M14 18h5v4h-5z"/>
+  </symbol>
+  <symbol id="mjolnir" viewBox="0 0 32 32">
+    <path fill="#29384a" d="M4 5h24v4h-3v4h-4v4h-4v12h-6V17h-4v-4H4z"/>
+    <path fill="#7595ae" d="M7 7h18v2h-3v4h-4v3h-4v12h-2V15h-4v-4H7z"/>
+    <path fill="#e4bd5e" d="M5 5h22v3H5zm8 14h6v3h-6z"/>
+    <path fill="#e9eef1" d="M10 9h4v3h-4zm8 0h4v3h-4z"/>
+  </symbol>
+  <symbol id="gungnir" viewBox="0 0 32 32">
+    <path fill="#50361f" d="M14 10h4v20h-4z"/>
+    <path fill="#c39249" d="M15 11h2v17h-2z"/>
+    <path fill="#dbeaf0" d="M13 3h6v5h4v4h-4v5h-6v-5H9V8h4z"/>
+    <path fill="#f2d879" d="M14 5h4v5h3v2h-5v4h-2v-5h-3V9h3z"/>
+  </symbol>
+  <symbol id="draupnir" viewBox="0 0 32 32">
+    <path fill="#382e26" d="M9 4h14v4h4v16h-4v4H9v-4H5V8h4z"/>
+    <path fill="#d7a942" d="M11 7h10v3h3v12h-3v3H11v-3H8V10h3z"/>
+    <path fill="#fff0a2" d="M12 9h8v3h3v8h-3v3h-8v-3h-3v-8h3z"/>
+    <path fill="#392b25" d="M14 12h4v2h3v4h-3v2h-4v-2h-3v-4h3z"/>
+  </symbol>
+  <symbol id="aegis-shield" viewBox="0 0 32 32">
+    <path fill="#283447" d="M5 4h22v16l-11 10L5 20z"/>
+    <path fill="#b99b51" d="M8 7h16v12l-8 8-8-8z"/>
+    <path fill="#d9e8ee" d="M13 9h6v4h4v5h-4v5h-6v-5H9v-5h4z"/>
+    <path fill="#eef5f1" d="M14 11h4v4h3v2h-3v4h-4v-4h-3v-2h3z"/>
+  </symbol>
+  <symbol id="trident-poseidon" viewBox="0 0 32 32">
+    <path fill="#35414a" d="M14 13h4v17h-4z"/>
+    <path fill="#56c5c6" d="M15 15h2v13h-2z"/>
+    <path fill="#26465a" d="M5 3h4v10h4V5h3v9h3V5h3v8h4V3h4v15h-5v-4h-4v5h-3v-5h-3v5h-3v-5H9v4H5z"/>
+    <path fill="#b4edf0" d="M7 5h1v7h6V7h1v8h-7v-2H7zm12 2h1v6h5v-2h1v4h-7z"/>
+  </symbol>
+  <symbol id="eye-horus" viewBox="0 0 32 32">
+    <path fill="#342b42" d="M3 14h5v-4h5V7h10v3h5v4h3v5h-5v4h-4v4h-5v-6h-3v6h-5v-4H5v-4H3z"/>
+    <path fill="#d39a45" d="M6 15h4v-3h5V9h7v3h4v4h3v2h-4v3h-3v3h-3v-7h-4v7h-3v-3H9v-3H6z"/>
+    <path fill="#1e2939" d="M11 15h10v4H11z"/>
+    <path fill="#f4df91" d="M15 13h5v6h-5z"/>
+    <path fill="#55bfc4" d="M16 14h3v4h-3z"/>
+  </symbol>
+  <symbol id="ankh-life" viewBox="0 0 32 32">
+    <path fill="#49321e" d="M12 4h8v3h4v8h-4v3h3v12h-5v-9h-4v9H9V18h3v-3H8V7h4z"/>
+    <path fill="#dbb64d" d="M14 6h4v3h3v5h-3v4h3v10h-2v-8h-6v8h-2V18h3v-4h-3V9h3z"/>
+    <path fill="#fff0a0" d="M14 8h4v4h-4z"/>
+  </symbol>
+  <symbol id="excalibur" viewBox="0 0 32 32">
+    <path fill="#293448" d="M22 2h6v8h-4v5h-4v5h-4v4h-4v-4h4v-5h4v-5h4V6h-2z"/>
+    <path fill="#e5f1f5" d="M24 4h2v5h-2v5h-3v4h-3v4h-3v-2h3v-4h3v-5h3z"/>
+    <path fill="#d4ae4e" d="M10 19h6v4h-6v5H7v-5h3z"/>
+    <path fill="#f8e394" d="M4 21h6v2H4zm11-17h3v3h-3z"/>
+  </symbol>
+</svg>

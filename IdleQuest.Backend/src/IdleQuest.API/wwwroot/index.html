@@ -893,20 +893,52 @@ function renderInventory() {
     const container = document.getElementById('inventory-grid');
     container.innerHTML = '';
     const equipped = inventoryData.equipped || {};
+    const rarityColors = {
+        Common: 'text-zinc-400',
+        Uncommon: 'text-emerald-400',
+        Rare: 'text-sky-400',
+        Epic: 'text-purple-400',
+        Legendary: 'text-amber-300',
+        Mythic: 'text-fuchsia-400',
+        Divine: 'text-cyan-200',
+        Cursed: 'text-rose-400'
+    };
+    const itemSprites = {
+        "David's Sling": 'david-sling',
+        'Staff of Moses': 'staff-moses',
+        'Sword of Goliath': 'sword-goliath',
+        'Shield of Faith': 'shield-faith',
+        'Ark of the Covenant': 'ark-covenant',
+        'Flaming Sword of Eden': 'flaming-sword',
+        'Primordial Fang': 'primordial-fang',
+        'Seraphic Edge': 'seraphic-edge',
+        "Warden's Six-Shooter": 'wardens-six-shooter',
+        'Banishment Dagger': 'banishment-dagger',
+        "Reaper's Crescent": 'reapers-crescent',
+        "Oathbreaker's Sigil": 'oathbreakers-sigil',
+        'Grimoire of Hollow Names': 'grimoire-hollow-names',
+        'Dawnfire Gauntlet': 'dawnfire-gauntlet',
+        'Mjölnir': 'mjolnir',
+        'Gungnir': 'gungnir',
+        'Draupnir': 'draupnir',
+        'Aegis Shield': 'aegis-shield',
+        'Trident of Poseidon': 'trident-poseidon',
+        'Eye of Horus': 'eye-horus',
+        'Ankh of Life': 'ankh-life',
+        'Excalibur': 'excalibur'
+    };
     inv.forEach(item => {
         const isConsumable = item.slot === 'Consumable';
         const isEquipped = equipped.weapon?.id === item.id || equipped.armor?.id === item.id;
-        const rarityColor = {
-            Common: 'text-zinc-400',
-            Uncommon: 'text-emerald-400',
-            Rare: 'text-sky-400',
-            Epic: 'text-purple-400',
-            Legendary: 'text-amber-300'
-        }[item.rarity] || 'text-amber-400';
+        const sprite = itemSprites[item.name];
+        const rarityColor = rarityColors[item.rarity] || 'text-amber-400';
+        const itemImage = sprite
+            ? `<svg class="w-16 h-16 mx-auto mb-3" viewBox="0 0 32 32" role="img" aria-label="${item.name}" shape-rendering="crispEdges"><use href="/items.svg#${sprite}"></use></svg>`
+            : `<div class="text-5xl mb-3">${item.emoji || '📦'}</div>`;
         const div = document.createElement('div');
         div.className = 'bg-zinc-900 border border-amber-400 hover:border-amber-300 transition-colors rounded-2xl p-4 text-center';
         div.innerHTML = `
-            <div class="text-5xl mb-3">${item.emoji || '📦'}</div>
+            ${itemImage}
             <div class="text-xs font-bold">${item.name}</div>
             <div class="text-[10px] ${rarityColor} mb-1">${item.rarity || 'Common'}</div>
             <div class="text-[10px] text-amber-400 mb-2">${item.slot}</div>

@@ -94,30 +94,65 @@ public sealed class SeedDataHostedService : IHostedService
             _log.LogInformation("Seeded items and merchant.");
         }
 
-        var mythicWeapons = new[]
+        var loreItems = new[]
         {
-            MakeWeapon("David's Sling", ItemRarity.Uncommon, 9, "🪨", 180),
-            MakeWeapon("Khopesh of Ra", ItemRarity.Rare, 18, "🗡️", 900),
-            MakeWeapon("Durendal", ItemRarity.Rare, 20, "⚔️", 1100),
-            MakeWeapon("Gungnir", ItemRarity.Epic, 32, "🔱", 3500),
-            MakeWeapon("Vajra", ItemRarity.Epic, 34, "⚡", 3800),
-            MakeWeapon("Kusanagi-no-Tsurugi", ItemRarity.Epic, 36, "🗡️", 4200),
-            MakeWeapon("Mjölnir", ItemRarity.Legendary, 52, "🔨", 12000),
-            MakeWeapon("Excalibur", ItemRarity.Legendary, 56, "⚔️", 14000),
-            MakeWeapon("Spear of Longinus", ItemRarity.Legendary, 58, "🗡️", 15000),
-            MakeWeapon("Flaming Sword of Eden", ItemRarity.Legendary, 60, "🔥", 16000)
+            MakeLoreItem("David's Sling", ItemSlot.Weapon, ItemRarity.Rare, 13, "🪨", 500),
+            MakeLoreItem("Staff of Moses", ItemSlot.Weapon, ItemRarity.Legendary, 54, "🪄", 13000),
+            MakeLoreItem("Sword of Goliath", ItemSlot.Weapon, ItemRarity.Epic, 38, "⚔️", 5000),
+            MakeLoreItem("Shield of Faith", ItemSlot.Armor, ItemRarity.Epic, 36, "🛡️", 4800),
+            MakeLoreItem("Ark of the Covenant", ItemSlot.Armor, ItemRarity.Divine, 82, "📦", 25000),
+            MakeLoreItem("Flaming Sword of Eden", ItemSlot.Weapon, ItemRarity.Legendary, 60, "🔥", 16000),
+            MakeLoreItem("Primordial Fang", ItemSlot.Weapon, ItemRarity.Mythic, 72, "🦷", 22000),
+            MakeLoreItem("Seraphic Edge", ItemSlot.Weapon, ItemRarity.Legendary, 58, "✨", 15000),
+            MakeLoreItem("Warden's Six-Shooter", ItemSlot.Weapon, ItemRarity.Mythic, 68, "🔫", 21000),
+            MakeLoreItem("Banishment Dagger", ItemSlot.Weapon, ItemRarity.Epic, 34, "🗡️", 4500),
+            MakeLoreItem("Reaper's Crescent", ItemSlot.Weapon, ItemRarity.Divine, 86, "🌙", 28000),
+            MakeLoreItem("Oathbreaker's Sigil", ItemSlot.Armor, ItemRarity.Cursed, 48, "🔮", 12000),
+            MakeLoreItem("Grimoire of Hollow Names", ItemSlot.Armor, ItemRarity.Mythic, 74, "📕", 23000),
+            MakeLoreItem("Dawnfire Gauntlet", ItemSlot.Armor, ItemRarity.Divine, 84, "🥊", 27000),
+            MakeLoreItem("Mjölnir", ItemSlot.Weapon, ItemRarity.Mythic, 74, "🔨", 25000),
+            MakeLoreItem("Gungnir", ItemSlot.Weapon, ItemRarity.Legendary, 42, "🔱", 12000),
+            MakeLoreItem("Draupnir", ItemSlot.Armor, ItemRarity.Legendary, 54, "💍", 14000),
+            MakeLoreItem("Aegis Shield", ItemSlot.Armor, ItemRarity.Mythic, 78, "🛡️", 24000),
+            MakeLoreItem("Trident of Poseidon", ItemSlot.Weapon, ItemRarity.Mythic, 76, "🔱", 26000),
+            MakeLoreItem("Eye of Horus", ItemSlot.Armor, ItemRarity.Epic, 40, "👁️", 5500),
+            MakeLoreItem("Ankh of Life", ItemSlot.Armor, ItemRarity.Legendary, 56, "☥", 15000),
+            MakeLoreItem("Excalibur", ItemSlot.Weapon, ItemRarity.Mythic, 80, "⚔️", 28000)
         };
-        var existingItemNames = new HashSet<string>(
-            await db.Items.Select(item => item.Name).ToListAsync(ct),
-            StringComparer.OrdinalIgnoreCase);
-        var missingWeapons = mythicWeapons
-            .Where(item => !existingItemNames.Contains(item.Name))
-            .ToList();
-        if (missingWeapons.Count > 0)
+        var existingItems = await db.Items.ToListAsync(ct);
+        var addedItems = 0;
+        var updatedItems = 0;
+        foreach (var template in loreItems)
         {
-            db.Items.AddRange(missingWeapons);
+            var existing = existingItems.FirstOrDefault(item =>
+                string.Equals(item.Name, template.Name, StringComparison.OrdinalIgnoreCase));
+            if (existing is null)
+            {
+                db.Items.Add(template);
+                addedItems++;
+                continue;
+            }
+
+            if (existing.Slot != template.Slot ||
+                existing.Rarity != template.Rarity ||
+                existing.StatBonus != template.StatBonus ||
+                existing.Emoji != template.Emoji ||
+                existing.BuyPrice != template.BuyPrice)
+            {
+                existing.Slot = template.Slot;
+                existing.Rarity = template.Rarity;
+                existing.StatBonus = template.StatBonus;
+                existing.Emoji = template.Emoji;
+                existing.BuyPrice = template.BuyPrice;
+                updatedItems++;
+            }
+        }
+
+        if (addedItems > 0 || updatedItems > 0)
+        {
             await db.SaveChangesAsync(ct);
-            _log.LogInformation("Seeded {Count} mythic weapons.", missingWeapons.Count);
+            _log.LogInformation("Added {AddedCount} lore items and updated {UpdatedCount}.",
+                addedItems, updatedItems);
         }
 
         if (!await db.Quests.AnyAsync(ct))
@@ -163,16 +198,24 @@ public sealed class SeedDataHostedService : IHostedService
             LootTable = new List<LootRow>()
         };
 
-    private static Item MakeWeapon(string name, ItemRarity rarity, int attack, string emoji, int buyPrice) =>
+    private static Item MakeLoreItem(
+        string name,
+        ItemSlot slot,
+        ItemRarity rarity,
+        int bonus,
+        string emoji,
+        int buyPrice) =>
         new()
         {
             Id = Guid.NewGuid(),
             Name = name,
-            Slot = ItemSlot.Weapon,
+            Slot = slot,
             Rarity = rarity,
             Emoji = emoji,
             BuyPrice = buyPrice,
-            StatBonus = new StatBlock(0, attack, 0, 0, 0, 0, 1f)
+            StatBonus = slot == ItemSlot.Weapon
+                ? new StatBlock(0, bonus, 0, 0, 0, 0, 1f)
+                : new StatBlock(0, 0, bonus, 0, 0, 0, 1f)
         };
 
     public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
