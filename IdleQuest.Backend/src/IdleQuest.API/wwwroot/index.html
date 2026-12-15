@@ -22,13 +22,24 @@
         .header-glow { text-shadow: 0 0 10px rgb(234 179 8), 0 0 20px rgb(234 179 8); }
         .spin { animation: spin 1s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
+        html, body { min-width: 320px; overflow-x: hidden; }
+        #game-screen { width: 100%; }
+        @media (max-width: 1023px) {
+            #game-screen { max-width: none; padding-bottom: 76px; }
+            #game-content { display: block; }
+            .mobile-bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+        }
+        @media (max-width: 640px) {
+            .character-avatar { width: 88px; height: 88px; font-size: 40px; }
+            #toast { left: 12px; right: 12px; bottom: 88px; }
+        }
     </style>
 </head>
 <body class="game-container text-amber-100 min-h-screen">
 
 <!-- ═══════════════════════════════════════════════════════════ LOGIN SCREEN -->
 <div id="login-screen" class="min-h-screen flex items-center justify-center">
-    <div class="pixel-border bg-zinc-900 p-10 w-full max-w-md">
+    <div class="pixel-border bg-zinc-900 p-5 sm:p-8 lg:p-10 w-[calc(100%-24px)] max-w-md">
         <div class="text-center mb-8">
             <div class="text-5xl mb-4">⚔️</div>
             <h1 class="text-3xl font-bold header-glow text-amber-300 mb-2">IDLEQUEST</h1>
@@ -85,19 +96,19 @@
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════ GAME SCREEN -->
-<div id="game-screen" class="max-w-7xl mx-auto hidden">
+<div id="game-screen" class="max-w-7xl mx-auto hidden pb-20 lg:pb-0">
 
     <!-- HEADER -->
-    <header class="bg-black border-b-4 border-amber-400 py-3 px-6 flex items-center justify-between">
-        <div class="flex items-center gap-x-3">
-            <div class="w-10 h-10 bg-amber-400 text-black flex items-center justify-center text-3xl rotate-12">⚔️</div>
+    <header class="sticky top-0 z-40 bg-black border-b-4 border-amber-400 py-2 px-3 lg:py-3 lg:px-6 flex items-center justify-between">
+        <div class="flex items-center gap-x-2 lg:gap-x-3">
+            <div class="w-8 h-8 lg:w-10 lg:h-10 bg-amber-400 text-black flex items-center justify-center text-2xl lg:text-3xl rotate-12">⚔️</div>
             <div>
-                <h1 class="text-3xl font-bold tracking-widest header-glow text-amber-300">IDLEQUEST</h1>
-                <p class="text-[10px] text-amber-500 -mt-1">ADVENTURE AWAITS...</p>
+                <h1 class="text-lg sm:text-2xl lg:text-3xl font-bold tracking-widest header-glow text-amber-300">IDLEQUEST</h1>
+                <p class="hidden sm:block text-[10px] text-amber-500 -mt-1">ADVENTURE AWAITS...</p>
             </div>
         </div>
 
-        <div class="flex items-center gap-x-8 text-sm">
+        <div class="hidden lg:flex items-center gap-x-8 text-sm">
             <div onclick="switchTab(0)" id="tab-0" class="tab-button flex items-center gap-x-2 px-5 py-2 hover:bg-amber-900 rounded cursor-pointer border border-transparent active">
                 <i class="fa-solid fa-house"></i><span>DASHBOARD</span>
             </div>
@@ -112,8 +123,8 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-x-4">
-            <div class="flex items-center bg-zinc-900 border border-amber-400 rounded-full px-4 py-1 text-xs">
+        <div class="flex items-center gap-x-2 lg:gap-x-4">
+            <div class="hidden sm:flex items-center bg-zinc-900 border border-amber-400 rounded-full px-3 lg:px-4 py-1 text-xs">
                 <div class="w-3 h-3 bg-green-400 rounded-full animate-pulse mr-2"></div>
                 <span id="header-name" class="font-mono">HERO</span>
             </div>
@@ -123,9 +134,9 @@
         </div>
     </header>
 
-    <div class="flex">
+    <div id="game-content" class="flex">
         <!-- SIDEBAR -->
-        <div class="w-72 bg-zinc-950 border-r-4 border-amber-400 p-5 flex flex-col">
+        <div class="hidden lg:flex w-72 flex-shrink-0 bg-zinc-950 border-r-4 border-amber-400 p-5 flex-col">
             <div class="pixel-border bg-zinc-900 p-4 mb-6">
                 <div class="flex justify-center mb-3">
                     <div id="avatar" class="character-avatar text-6xl flex items-center justify-center">🛡️</div>
@@ -189,16 +200,16 @@
         </div>
 
         <!-- MAIN CONTENT -->
-        <div class="flex-1 p-6">
+        <div class="flex-1 min-w-0 p-3 sm:p-5 lg:p-6">
 
             <!-- DASHBOARD -->
             <div id="screen-0">
                 <div class="grid grid-cols-12 gap-6">
                     <div class="col-span-12 lg:col-span-7 bg-zinc-900 border border-amber-400 rounded-3xl p-6 pixel-border overflow-hidden">
-                        <div class="flex gap-8">
-                            <div class="flex-1">
+                        <div class="flex flex-col sm:flex-row gap-8">
+                            <div class="flex-1 min-w-0">
                                 <div class="uppercase text-xs tracking-[2px] mb-3 text-amber-400">YOUR HERO</div>
-                                <h2 id="hero-name-big" class="text-5xl font-bold text-white">HERO</h2>
+                                <h2 id="hero-name-big" class="text-2xl sm:text-4xl lg:text-5xl font-bold text-white break-words">HERO</h2>
                                 <div class="flex items-center gap-x-4 mt-2">
                                     <div id="hero-class-big" class="px-5 py-1 bg-orange-900 text-orange-200 text-sm rounded-2xl">WARRIOR</div>
                                     <div class="flex items-center text-xs bg-zinc-800 px-4 h-7 rounded-2xl">
@@ -304,10 +315,10 @@
                     <h2 class="text-xl font-bold">INVENTORY</h2>
                     <div id="inv-slots" class="text-xs bg-emerald-900 text-emerald-100 px-5 py-2 rounded-3xl">0 / 24 SLOTS</div>
                 </div>
-                <div class="grid grid-cols-4 gap-4" id="inventory-grid"></div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4" id="inventory-grid"></div>
                 <div class="mt-12">
                     <div class="text-xs uppercase mb-4 text-amber-400">EQUIPPED</div>
-                    <div class="flex gap-6" id="equipped-items"></div>
+                    <div class="flex flex-wrap gap-3 sm:gap-6" id="equipped-items"></div>
                 </div>
             </div>
         </div>
@@ -330,6 +341,22 @@
         </div>
     </div>
 </div>
+
+<!-- MOBILE / TABLET NAVIGATION -->
+<nav id="mobile-nav" class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-black border-t-2 border-amber-400 grid grid-cols-4 h-[68px] hidden">
+    <button onclick="switchTab(0)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-amber-300" data-tab="0">
+        <i class="fa-solid fa-house text-base"></i><span>DASHBOARD</span>
+    </button>
+    <button onclick="switchTab(1)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-zinc-400" data-tab="1">
+        <i class="fa-solid fa-map text-base"></i><span>ZONES</span>
+    </button>
+    <button onclick="switchTab(2)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-zinc-400" data-tab="2">
+        <i class="fa-solid fa-sword text-base"></i><span>COMBAT</span>
+    </button>
+    <button onclick="switchTab(3)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-zinc-400" data-tab="3">
+        <i class="fa-solid fa-backpack text-base"></i><span>INVENTORY</span>
+    </button>
+</nav>
 
 <!-- TOAST -->
 <div id="toast" onclick="this.classList.add('hidden')"
@@ -461,6 +488,7 @@ function logout() {
     if (hubConnection) hubConnection.stop();
     document.getElementById('login-screen').classList.remove('hidden');
     document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('mobile-nav').classList.add('hidden');
 }
 
 // ─── ENTER GAME ────────────────────────────────────────────────────────────
@@ -469,6 +497,7 @@ async function enterGame() {
     await loadZones();
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('game-screen').classList.remove('hidden');
+    document.getElementById('mobile-nav').classList.remove('hidden');
     showScreen(0);
     startSessionTimer();
     connectSignalR();
@@ -1097,6 +1126,10 @@ function switchTab(n) {
         tab.classList.toggle('active',          i === n);
         tab.classList.toggle('border-amber-400', i === n);
         tab.classList.toggle('bg-zinc-900',      i === n);
+    });
+    document.querySelectorAll('.mobile-tab').forEach((tab, i) => {
+        tab.classList.toggle('text-amber-300', i === n);
+        tab.classList.toggle('text-zinc-400', i !== n);
     });
     showScreen(n);
 }
