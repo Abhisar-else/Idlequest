@@ -933,7 +933,12 @@ async function loadInventory() {
 
 async function loadProgression() {
     try {
-        progressionData = await apiFetch('/progression');
+        const [progression, inventory] = await Promise.all([
+            apiFetch('/progression'),
+            apiFetch('/inventory')
+        ]);
+        progressionData = progression;
+        inventoryData = inventory;
         renderProgression();
     } catch (e) {
         showToast(e.message, 'red');
@@ -947,6 +952,9 @@ function renderProgression() {
     const companions = progressionData.companions || [];
     const recipes = progressionData.recipes || [];
     const dungeons = progressionData.dungeons || [];
+    const enchantments = progressionData.enchantments || [];
+    const collectionSets = progressionData.collectionSets || [];
+    const weapons = (inventoryData?.items || []).filter(item => item.slot === 'Weapon');
 
     const materialText = materials.map(material =>
         `<span class="bg-zinc-800 border border-zinc-700 px-2 py-1 rounded">${material.emoji} ${material.name}: <b class="text-amber-300">${material.quantity}</b></span>`
@@ -1028,6 +1036,59 @@ function renderProgression() {
         </div>
     `).join('');
 
+    const weaponOptions = weapons.map(weapon =>
+        `<option value="${weapon.id}">${weapon.displayName || weapon.name}</option>`
+    ).join('');
+
+    const enchantmentCards = enchantments.map(enchantment => {
+        const essence = materials.find(material => material.id === enchantment.essenceId);
+        const canEnchant = weapons.length > 0 &&
+            (essence?.quantity || 0) >= enchantment.essenceQuantity &&
+            progressionData.gold >= enchantment.goldCost;
+        return `
+            <div class="bg-zinc-900 border border-violet-700 rounded-2xl p-4">
+                <div class="flex items-center gap-3">
+                    <span class="text-4xl">${enchantment.emoji}</span>
+                    <div>
+                        <div class="text-xs font-bold">${enchantment.name} Enchantment</div>
+                        <div class="text-[9px] text-zinc-400">${enchantment.effect}</div>
+                        <div class="text-[9px] text-amber-300">${enchantment.essenceQuantity} ${enchantment.essenceName} • ${enchantment.goldCost} gold</div>
+                    </div>
+                </div>
+                <div class="flex gap-2 mt-3">
+                    <select id="enchant-target-${enchantment.id}" class="min-w-0 flex-1 bg-zinc-800 border border-zinc-600 text-[9px] px-2 py-2 rounded" ${weaponOptions ? '' : 'disabled'}>
+                        ${weaponOptions || '<option>No weapons</option>'}
+                    </select>
+                    <button onclick="enchantWeapon('${enchantment.id}')" class="text-[9px] bg-violet-800 hover:bg-violet-600 px-3 rounded" ${canEnchant ? '' : 'disabled'}>ENCHANT</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    const setCards = collectionSets.map(set => {
+        const percent = Math.min(100, Math.floor(set.ownedCount / set.requiredCount * 100));
+        return `
+            <div class="bg-zinc-900 border ${set.ownedCount >= set.requiredCount ? 'border-amber-400' : 'border-zinc-700'} rounded-2xl p-4">
+                <div class="flex justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold">${set.name}</div>
+                        <div class="text-[9px] text-zinc-400">${set.lore}</div>
+                        <div class="text-[9px] text-amber-300 mt-2">${set.ownedCount}/${set.requiredCount} collected</div>
+                    </div>
+                    <div class="text-right text-[9px] text-emerald-300">
+                        ${set.activeAttackBonus ? `+${set.activeAttackBonus} ATK<br>` : ''}
+                        ${set.activeDefenseBonus ? `+${set.activeDefenseBonus} DEF<br>` : ''}
+                        ${set.activeCritChanceBonus ? `+${Math.round(set.activeCritChanceBonus * 100)}% CRIT` : ''}
+                    </div>
+                </div>
+                <div class="stat-bar mt-3"><div class="stat-fill" style="width:${percent}%"></div></div>
+                ${set.missingItems.length
+                    ? `<div class="text-[9px] text-zinc-500 mt-2">Missing: ${set.missingItems.join(', ')}</div>`
+                    : '<div class="text-[9px] text-emerald-300 mt-2">Set bonus active</div>'}
+            </div>
+        `;
+    }).join('');
+
     container.innerHTML = `
         <section>
             <div class="text-xs uppercase text-amber-400 mb-3">Materials</div>
@@ -1040,6 +1101,14 @@ function renderProgression() {
         <section>
             <div class="text-xs uppercase text-amber-400 mb-3">Blacksmith Recipes</div>
             <div class="grid md:grid-cols-2 gap-4">${recipeCards}</div>
+        </section>
+        <section>
+            <div class="text-xs uppercase text-violet-400 mb-3">Weapon Enchantments</div>
+            <div class="grid md:grid-cols-2 gap-4">${enchantmentCards}</div>
+        </section>
+        <section>
+            <div class="text-xs uppercase text-amber-300 mb-3">Weapon Collections</div>
+            <div class="grid md:grid-cols-2 gap-4">${setCards}</div>
         </section>
         <section>
             <div class="text-xs uppercase text-red-400 mb-3">Boss Dungeons</div>
@@ -1080,6 +1149,23 @@ async function toggleCompanion(companionId, active) {
         renderProgression();
         await loadPlayer();
         showToast(result.message, 'emerald');
+    } catch (e) { showToast(e.message, 'red'); }
+}
+
+async function enchantWeapon(enchantmentId) {
+    const select = document.getElementById(`enchant-target-${enchantmentId}`);
+    if (!select?.value) return;
+    const item = inventoryData?.items?.find(entry => entry.id === select.value);
+    if (!item || !window.confirm(`Enchant ${item.displayName || item.name} with ${enchantmentId}?`)) return;
+    try {
+        const result = await apiFetch('/progression/enchant', 'POST', {
+            itemId: select.value,
+            enchantmentId
+        });
+        progressionData = result.state;
+        inventoryData = null;
+        await loadProgression();
+        showToast(result.message, 'violet');
     } catch (e) { showToast(e.message, 'red'); }
 }
 
@@ -1144,10 +1230,11 @@ function renderInventory() {
         div.className = 'bg-zinc-900 border border-amber-400 hover:border-amber-300 transition-colors rounded-2xl p-4 text-center';
         div.innerHTML = `
             ${itemImage}
-            <div class="text-xs font-bold">${item.name}</div>
+            <div class="text-xs font-bold">${item.displayName || item.name}</div>
             <div class="text-[10px] ${rarityColor} mb-1">${item.rarity || 'Common'}</div>
             <div class="text-[10px] text-amber-400 mb-2">${item.slot}</div>
             <div class="text-emerald-400 text-xs mb-3">${isConsumable ? '❤️ Restores HP' : '+' + item.bonus + ' bonus'}</div>
+            ${item.enchantment ? `<div class="text-[9px] text-violet-300 mb-2">${item.enchantment}: ${item.enchantmentEffect}</div>` : ''}
             <div class="flex gap-1 justify-center">
                 ${isWeapon && !isEquipped
                     ? `<button onclick="toggleFusionSelection('${item.id}')" class="text-[9px] ${isSelected ? 'bg-purple-600 text-white' : 'bg-purple-950 hover:bg-purple-800 text-purple-200'} px-2 py-1 rounded">${isSelected ? 'SELECTED' : 'FUSE'}</button>`

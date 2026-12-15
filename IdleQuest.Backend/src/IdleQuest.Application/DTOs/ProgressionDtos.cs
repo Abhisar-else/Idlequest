@@ -34,6 +34,8 @@ public sealed record ProgressionStateDto(
     IReadOnlyList<CompanionStateDto> Companions,
     IReadOnlyList<CraftRecipeDto> Recipes,
     IReadOnlyList<DungeonDto> Dungeons,
+    IReadOnlyList<EnchantmentDto> Enchantments,
+    IReadOnlyList<CollectionSetDto> CollectionSets,
     long Gold,
     int Level);
 
@@ -55,6 +57,30 @@ public sealed record CompanionActiveRequest(string CompanionId, bool Active);
 public sealed record ItemActionRequest(Guid ItemId);
 
 public sealed record CraftRequest(string RecipeId);
+
+public sealed record EnchantRequest(Guid ItemId, string EnchantmentId);
+
+public sealed record EnchantmentDto(
+    string Id,
+    string Name,
+    string Suffix,
+    string Emoji,
+    string Effect,
+    string EssenceId,
+    string EssenceName,
+    int EssenceQuantity,
+    long GoldCost);
+
+public sealed record CollectionSetDto(
+    string Id,
+    string Name,
+    string Lore,
+    int OwnedCount,
+    int RequiredCount,
+    int ActiveAttackBonus,
+    int ActiveDefenseBonus,
+    float ActiveCritChanceBonus,
+    IReadOnlyList<string> MissingItems);
 
 public sealed record ProgressionActionResultDto(
     ProgressionStateDto State,

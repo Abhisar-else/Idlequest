@@ -196,14 +196,61 @@ public sealed class CombatService : ICombatService
         var eff = player.EffectiveStats();
 
         // Player attacks
+        var enchantmentId = player.Equipment.WeaponId is Guid weaponId
+            ? player.GetEnchantment(weaponId)
+            : null;
+        var enchantment = enchantmentId is null
+            ? null
+            : ProgressionCatalog.FindEnchantment(enchantmentId);
+        var critical = Rng.NextDouble() < eff.CritChance;
         var dmg = Math.Max(6, (int)(eff.Attack * (0.55 + Rng.NextDouble() * 0.55)));
+        if (critical)
+            dmg = (int)(dmg * eff.CritMultiplier);
+        if (enchantment?.Id == "shadow" && critical)
+            dmg = (int)(dmg * 1.50f);
+        if (enchantment?.Id == "holy" && IsUndeadOrDemon(session.EnemyName))
+            dmg = (int)(dmg * 1.35f);
+        if (enchantment?.Id == "lightning" && Rng.NextDouble() < 0.25)
+            dmg += Math.Max(4, (int)(eff.Attack * 0.35f));
+
         session.EnemyHp -= dmg;
+        var enchantmentDamage = 0;
+        if (enchantment?.Id == "fire")
+            enchantmentDamage = Math.Max(3, dmg / 4);
+        else if (enchantment?.Id == "poison")
+            enchantmentDamage = Math.Max(4, dmg / 3);
+        session.EnemyHp -= enchantmentDamage;
+
+        if (enchantment?.Id == "ice")
+            session.EnemyAttack = Math.Max(1, (int)(session.EnemyAttack * 0.80f));
+
         session.Log.Add(new CombatLogLine
         {
             At       = DateTime.UtcNow,
-            Message  = $"You hit for {dmg}",
+            Message  = critical
+                ? $"Critical hit for {dmg}!"
+                : $"You hit for {dmg}",
             Severity = "orange"
         });
+        if (enchantmentDamage > 0)
+        {
+            session.Log.Add(new CombatLogLine
+            {
+                At = DateTime.UtcNow,
+                Message = $"{enchantment!.Name} dealt {enchantmentDamage} {(
+                    enchantment.Id == "fire" ? "burn" : "poison")} damage",
+                Severity = "purple"
+            });
+        }
+        if (enchantment?.Id == "ice")
+        {
+            session.Log.Add(new CombatLogLine
+            {
+                At = DateTime.UtcNow,
+                Message = "Ice slowed the enemy's attack.",
+                Severity = "sky"
+            });
+        }
 
         if (session.EnemyHp <= 0)
         {
@@ -438,6 +485,13 @@ public sealed class CombatService : ICombatService
         var material = ProgressionCatalog.FindMaterial(materialId);
         return $"{quantity} {material?.Name ?? "materials"}";
     }
+
+    private static bool IsUndeadOrDemon(string enemyName) =>
+        enemyName.Contains("Wraith", StringComparison.OrdinalIgnoreCase) ||
+        enemyName.Contains("Undead", StringComparison.OrdinalIgnoreCase) ||
+        enemyName.Contains("Demon", StringComparison.OrdinalIgnoreCase) ||
+        enemyName.Contains("Devil", StringComparison.OrdinalIgnoreCase) ||
+        enemyName.Contains("Shadow", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsRarityUnlocked(ItemRarity rarity, int level) => rarity switch
     {

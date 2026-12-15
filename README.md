@@ -132,6 +132,7 @@ Base URL example: `http://localhost:5098/api` (adjust to your run output).
 | POST | `/progression/salvage` | Bearer; body `{ "itemId": "..." }` |
 | POST | `/progression/companions/feed` | Bearer; body `{ "companionId": "...", "materialId": "...", "quantity": 1 }` |
 | POST | `/progression/companions/active` | Bearer; body `{ "companionId": "...", "active": true }` |
+| POST | `/progression/enchant` | Bearer; body `{ "itemId": "...", "enchantmentId": "holy" }` |
 | POST | `/combat/dungeon/{dungeonId}` | Bearer |
 | GET | `/quests/available` | Bearer |
 | POST | `/quests/{id}/accept` | Bearer |

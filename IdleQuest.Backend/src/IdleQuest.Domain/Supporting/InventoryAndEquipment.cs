@@ -85,3 +85,34 @@ public sealed record DungeonDefinition(
     string CompanionId,
     string MaterialId,
     int MaterialQuantity);
+
+public sealed record EnchantmentDefinition(
+    string Id,
+    string Name,
+    string Suffix,
+    string Emoji,
+    string Effect,
+    string EssenceId,
+    int EssenceQuantity,
+    long GoldCost);
+
+public sealed record WeaponSetDefinition(
+    string Id,
+    string Name,
+    string Lore,
+    IReadOnlyList<string> ItemNames,
+    int TwoPieceAttack,
+    int ThreePieceAttack,
+    int ThreePieceDefense,
+    float ThreePieceCritChance);
+
+public sealed record CollectionSetState(
+    string Id,
+    string Name,
+    string Lore,
+    int OwnedCount,
+    int RequiredCount,
+    int ActiveAttackBonus,
+    int ActiveDefenseBonus,
+    float ActiveCritChanceBonus,
+    IReadOnlyList<string> MissingItems);

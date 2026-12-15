@@ -80,6 +80,12 @@
                 active: active
             });
         },
+        enchantWeapon: function (itemId, enchantmentId) {
+            return requestWithToken(API_BASE_URL + '/progression/enchant', 'POST', {
+                itemId: itemId,
+                enchantmentId: enchantmentId
+            });
+        },
         startDungeon: function (dungeonId) {
             return requestWithToken(API_BASE_URL + '/combat/dungeon/' + dungeonId, 'POST');
         },

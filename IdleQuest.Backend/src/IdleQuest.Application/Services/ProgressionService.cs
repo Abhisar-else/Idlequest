@@ -82,6 +82,19 @@ public sealed class ProgressionService : IProgressionService
             player, $"{companion.Name} {(active ? "activated" : "rested")}.", ct);
     }
 
+    public async Task<ProgressionActionResultDto?> EnchantAsync(
+        Guid playerId, Guid itemId, string enchantmentId, CancellationToken ct = default)
+    {
+        var player = await _players.GetByIdAsync(playerId, ct)
+                     ?? throw new DomainException("Player not found.");
+        var item = player.FindInventory(itemId) ?? throw new DomainException("Item not found.");
+        var enchantment = ProgressionCatalog.FindEnchantment(enchantmentId)
+                          ?? throw new DomainException("Unknown enchantment.");
+        player.EnchantWeapon(itemId, enchantmentId);
+        return await PersistAndMap(
+            player, $"{item.Name} enchanted with {enchantment.Name}.", ct);
+    }
+
     private async Task<ProgressionActionResultDto> PersistAndMap(
         Player player, string message, CancellationToken ct)
     {
@@ -135,6 +148,28 @@ public sealed class ProgressionService : IProgressionService
                     player.BossVictoryCount(dungeon.Id),
                     player.Level >= dungeon.RequiredLevel);
             }).ToList(),
+            ProgressionCatalog.Enchantments.Select(enchantment =>
+                new EnchantmentDto(
+                    enchantment.Id,
+                    enchantment.Name,
+                    enchantment.Suffix,
+                    enchantment.Emoji,
+                    enchantment.Effect,
+                    enchantment.EssenceId,
+                    ProgressionCatalog.FindMaterial(enchantment.EssenceId)?.Name ?? "Essence",
+                    enchantment.EssenceQuantity,
+                    enchantment.GoldCost)).ToList(),
+            player.GetCollectionSets().Select(set =>
+                new CollectionSetDto(
+                    set.Id,
+                    set.Name,
+                    set.Lore,
+                    set.OwnedCount,
+                    set.RequiredCount,
+                    set.ActiveAttackBonus,
+                    set.ActiveDefenseBonus,
+                    set.ActiveCritChanceBonus,
+                    set.MissingItems)).ToList(),
             player.Gold,
             player.Level);
 }

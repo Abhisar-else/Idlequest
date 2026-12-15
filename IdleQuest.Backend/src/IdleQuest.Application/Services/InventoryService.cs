@@ -3,7 +3,9 @@ using IdleQuest.Application.Interfaces.Repositories;
 using IdleQuest.Application.Interfaces.Services;
 using IdleQuest.Application.Mapping;
 using IdleQuest.Domain;
+using IdleQuest.Domain.Aggregates;
 using IdleQuest.Domain.Enums;
+using IdleQuest.Domain.Progression;
 using IdleQuest.Domain.Supporting;
 
 namespace IdleQuest.Application.Services;
@@ -27,12 +29,12 @@ public sealed class InventoryService : IInventoryService
         var p = await _players.GetByIdAsync(playerId, ct);
         if (p is null) return null;
 
-        var items = p.Inventory.Select(MapInv).ToList();
+        var items = p.Inventory.Select(item => MapInv(p, item)).ToList();
         InventoryItemDto? w = null, a = null;
         foreach (var i in p.Inventory)
         {
-            if (i.Id == p.Equipment.WeaponId) w = MapInv(i);
-            if (i.Id == p.Equipment.ArmorId)  a = MapInv(i);
+            if (i.Id == p.Equipment.WeaponId) w = MapInv(p, i);
+            if (i.Id == p.Equipment.ArmorId)  a = MapInv(p, i);
         }
 
         return (items, new EquippedDto(w, a));
@@ -127,11 +129,26 @@ public sealed class InventoryService : IInventoryService
         await _cache.RemoveAsync($"player:{playerId}", ct);
         var z = await _zones.GetByIdAsync(p.CurrentZoneId, ct);
         return new WeaponFusionResultDto(
-            MapInv(result),
+            MapInv(p, result),
             PlayerMapper.ToSummary(p, z?.Name),
             plan.GoldCost);
     }
 
-    private static InventoryItemDto MapInv(InventoryEntry i) =>
-        new(i.Id, i.Name, i.Slot.ToString(), i.Rarity.ToString(), i.Bonus, i.Emoji);
+    private static InventoryItemDto MapInv(Player p, InventoryEntry i)
+    {
+        var enchantmentId = p.GetEnchantment(i.Id);
+        var enchantment = enchantmentId is null
+            ? null
+            : ProgressionCatalog.FindEnchantment(enchantmentId);
+        return new InventoryItemDto(
+            i.Id,
+            i.Name,
+            i.Slot.ToString(),
+            i.Rarity.ToString(),
+            i.Bonus,
+            i.Emoji,
+            enchantment?.Name,
+            enchantment?.Effect,
+            enchantment is null ? i.Name : $"{i.Name} {enchantment.Suffix}");
+    }
 }

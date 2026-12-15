@@ -129,7 +129,18 @@ public class Player
             companionCritMultiplier += companion.Id == "baby-drake" ? 0.12f * levelBonus : 0;
         }
 
-        var baseWithEquipment = BaseStats.Add(eq);
+        var collectionBonus = GetCollectionSets()
+            .Aggregate(new StatBlock(0, 0, 0, 0, 0, 0, 1f),
+                (bonus, set) => bonus.Add(new StatBlock(
+                    0,
+                    set.ActiveAttackBonus,
+                    set.ActiveDefenseBonus,
+                    0,
+                    0,
+                    set.ActiveCritChanceBonus,
+                    1f)));
+
+        var baseWithEquipment = BaseStats.Add(eq).Add(collectionBonus);
         return baseWithEquipment with
         {
             Attack = (int)Math.Round(baseWithEquipment.Attack * companionAttackMultiplier),
@@ -185,6 +196,59 @@ public class Player
     }
 
     public void AddGold(long g) => Gold = Math.Max(0, Gold + g);
+
+    public string? GetEnchantment(Guid itemId)
+    {
+        var prefix = $"enchantment:{itemId}:";
+        var entry = Skills.FirstOrDefault(skill => skill.Id.StartsWith(prefix, StringComparison.Ordinal));
+        if (entry is null) return null;
+        var enchantmentId = entry.Id[prefix.Length..];
+        return ProgressionCatalog.FindEnchantment(enchantmentId)?.Id;
+    }
+
+    public void EnchantWeapon(Guid itemId, string enchantmentId)
+    {
+        var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");
+        if (item.Slot != ItemSlot.Weapon)
+            throw new DomainException("Only weapons can be enchanted.");
+        var enchantment = ProgressionCatalog.FindEnchantment(enchantmentId)
+                          ?? throw new DomainException("Unknown enchantment.");
+        if (MaterialQuantity(enchantment.EssenceId) < enchantment.EssenceQuantity)
+            throw new DomainException(
+                $"Not enough {ProgressionCatalog.FindMaterial(enchantment.EssenceId)?.Name}.");
+        if (Gold < enchantment.GoldCost)
+            throw new DomainException($"You need {enchantment.GoldCost} gold.");
+
+        ConsumeMaterial(enchantment.EssenceId, enchantment.EssenceQuantity);
+        Gold -= enchantment.GoldCost;
+        var key = $"enchantment:{itemId}";
+        var existing = Skills.FirstOrDefault(entry => entry.Id.StartsWith(key, StringComparison.Ordinal));
+        if (existing is not null) Skills.Remove(existing);
+        Skills.Add(new SkillEntry { Id = $"{key}:{enchantment.Id}", Rank = 1 });
+    }
+
+    public IReadOnlyList<CollectionSetState> GetCollectionSets()
+    {
+        var ownedNames = Inventory.Select(item => item.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return ProgressionCatalog.WeaponSets.Select(set =>
+        {
+            var ownedCount = set.ItemNames.Count(ownedNames.Contains);
+            var attackBonus = ownedCount >= 3 ? set.ThreePieceAttack
+                : ownedCount >= 2 ? set.TwoPieceAttack : 0;
+            var defenseBonus = ownedCount >= 3 ? set.ThreePieceDefense : 0;
+            var critBonus = ownedCount >= 3 ? set.ThreePieceCritChance : 0;
+            return new CollectionSetState(
+                set.Id,
+                set.Name,
+                set.Lore,
+                ownedCount,
+                set.ItemNames.Count,
+                attackBonus,
+                defenseBonus,
+                critBonus,
+                set.ItemNames.Where(name => !ownedNames.Contains(name)).ToList());
+        }).ToList();
+    }
 
     public int MaterialQuantity(string materialId) =>
         Skills.FirstOrDefault(entry => entry.Id == $"material:{materialId}")?.Rank ?? 0;
@@ -385,6 +449,7 @@ public class Player
             _ => 1
         };
         Inventory.RemoveAll(entry => entry.Id == itemId);
+        Skills.RemoveAll(skill => skill.Id.StartsWith($"enchantment:{itemId}:", StringComparison.Ordinal));
         AddMaterial(materialId, quantity);
         return new Dictionary<string, int> { [materialId] = quantity };
     }
@@ -464,7 +529,10 @@ public class Player
         foreach (var requirement in plan.Materials)
             ConsumeMaterial(requirement.Key, requirement.Value);
         foreach (var item in selected)
+        {
             Inventory.RemoveAll(i => i.Id == item.Id);
+            Skills.RemoveAll(skill => skill.Id.StartsWith($"enchantment:{item.Id}:", StringComparison.Ordinal));
+        }
 
         Gold -= plan.GoldCost;
         var result = new InventoryEntry
@@ -539,6 +607,7 @@ public class Player
         if (item.Id == Equipment.WeaponId) Equipment.WeaponId = null;
         if (item.Id == Equipment.ArmorId) Equipment.ArmorId = null;
         Inventory.RemoveAll(i => i.Id == itemId);
+        Skills.RemoveAll(skill => skill.Id.StartsWith($"enchantment:{itemId}:", StringComparison.Ordinal));
         var price = 10 + item.Bonus * (item.Rarity switch
         {
             ItemRarity.Common => 2,

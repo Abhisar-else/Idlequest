@@ -12,7 +12,13 @@ public static class ProgressionCatalog
         new("shadow-essence", "Shadow Essence", "🌑", 0),
         new("ancient-core", "Ancient Core", "💎", 0),
         new("dragon-scale", "Dragon Scale", "🐉", 0),
-        new("iron-ore", "Iron Ore", "⛓️", 0)
+        new("iron-ore", "Iron Ore", "⛓️", 0),
+        new("fire-essence", "Fire Essence", "🔥", 0),
+        new("ice-essence", "Ice Essence", "❄️", 0),
+        new("lightning-essence", "Lightning Essence", "⚡", 0),
+        new("holy-essence", "Holy Essence", "✨", 0),
+        new("shadow-essence", "Shadow Essence", "🌑", 0),
+        new("poison-essence", "Poison Essence", "☠️", 0)
     ];
 
     public static IReadOnlyList<CraftRecipe> Recipes { get; } =
@@ -54,6 +60,32 @@ public static class ProgressionCatalog
             "Phoenix Sovereign", "🔥", 5200, 135, 4200, 3800, "ancient-phoenix", "dragon-scale", 12)
     ];
 
+    public static IReadOnlyList<EnchantmentDefinition> Enchantments { get; } =
+    [
+        new("fire", "Fire", "of Cinder", "🔥", "Burns enemies for extra damage", "fire-essence", 3, 300),
+        new("ice", "Ice", "of Frost", "❄️", "Slows enemies and reduces their attack", "ice-essence", 3, 300),
+        new("lightning", "Lightning", "of Thunder", "⚡", "Chance to chain extra damage", "lightning-essence", 3, 350),
+        new("holy", "Holy", "of Divine Light", "✨", "Bonus damage against undead and demons", "holy-essence", 4, 500),
+        new("shadow", "Shadow", "of Nightfall", "🌑", "Increases critical damage", "shadow-essence", 3, 400),
+        new("poison", "Poison", "of Venom", "☠️", "Deals damage over time", "poison-essence", 3, 350)
+    ];
+
+    public static IReadOnlyList<WeaponSetDefinition> WeaponSets { get; } =
+    [
+        new("shepherds-valor", "Shepherd's Valor",
+            "Inspired by David's sling and Goliath's sword in 1 Samuel 17.",
+            ["David's Sling", "Sword of Goliath", "Shield of Faith"],
+            5, 12, 8, 0.03f),
+        new("moses-covenant", "Moses' Covenant",
+            "Inspired by Moses' staff, the Ark, and the covenant imagery of Exodus.",
+            ["Staff of Moses", "Ark of the Covenant", "Flaming Sword of Eden"],
+            6, 15, 10, 0.04f),
+        new("word-and-light", "Word and Light",
+            "Inspired by the sword of the Spirit and the Word in Ephesians 6:17 and Hebrews 4:12.",
+            ["Seraphic Edge", "Flaming Sword of Eden", "Excalibur"],
+            8, 18, 12, 0.05f)
+    ];
+
     public static MaterialEntry? FindMaterial(string id) =>
         Materials.FirstOrDefault(material => material.Id == id);
 
@@ -65,6 +97,12 @@ public static class ProgressionCatalog
 
     public static DungeonDefinition? FindDungeon(string id) =>
         Dungeons.FirstOrDefault(dungeon => dungeon.Id == id);
+
+    public static EnchantmentDefinition? FindEnchantment(string id) =>
+        Enchantments.FirstOrDefault(enchantment => enchantment.Id == id);
+
+    public static WeaponSetDefinition? FindWeaponSet(string id) =>
+        WeaponSets.FirstOrDefault(set => set.Id == id);
 
     public static DungeonDefinition? FindDungeonByEnemyId(Guid enemyId) =>
         Dungeons.FirstOrDefault(dungeon => GetBossId(dungeon.Id) == enemyId);

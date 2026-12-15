@@ -15,4 +15,6 @@ public interface IProgressionService
         Guid playerId, string companionId, string materialId, int quantity, CancellationToken ct = default);
     Task<ProgressionActionResultDto?> SetCompanionActiveAsync(
         Guid playerId, string companionId, bool active, CancellationToken ct = default);
+    Task<ProgressionActionResultDto?> EnchantAsync(
+        Guid playerId, Guid itemId, string enchantmentId, CancellationToken ct = default);
 }

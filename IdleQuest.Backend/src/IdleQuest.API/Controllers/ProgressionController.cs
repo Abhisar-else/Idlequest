@@ -65,4 +65,16 @@ public sealed class ProgressionController : ControllerBase
             User.GetPlayerId(), request?.CompanionId ?? "", request?.Active ?? false, ct);
         return result is null ? NotFound() : Ok(result);
     }
+
+    [HttpPost("enchant")]
+    public async Task<IActionResult> Enchant(
+        [FromBody] EnchantRequest request, CancellationToken ct)
+    {
+        var result = await _progression.EnchantAsync(
+            User.GetPlayerId(),
+            request?.ItemId ?? Guid.Empty,
+            request?.EnchantmentId ?? "",
+            ct);
+        return result is null ? NotFound() : Ok(result);
+    }
 }

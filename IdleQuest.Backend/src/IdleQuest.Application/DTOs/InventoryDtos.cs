@@ -6,7 +6,10 @@ public sealed record InventoryItemDto(
     string Slot,
     string Rarity,
     int Bonus,
-    string Emoji);
+    string Emoji,
+    string? Enchantment = null,
+    string? EnchantmentEffect = null,
+    string? DisplayName = null);
 
 public sealed record EquippedDto(InventoryItemDto? Weapon, InventoryItemDto? Armor);
 
