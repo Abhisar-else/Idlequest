@@ -18,6 +18,10 @@ public sealed class QuestsController : ControllerBase
     public async Task<IActionResult> Available(CancellationToken ct) =>
         Ok(await _quests.AvailableAsync(User.GetPlayerId(), ct));
 
+    [HttpGet("active")]
+    public async Task<IActionResult> Active(CancellationToken ct) =>
+        Ok(await _quests.ActiveAsync(User.GetPlayerId(), ct));
+
     [HttpPost("{id:guid}/accept")]
     public async Task<IActionResult> Accept(Guid id, CancellationToken ct)
     {

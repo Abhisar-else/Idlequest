@@ -823,6 +823,7 @@ async function enterGame() {
     await loadPlayer();
     await loadZones();
     await loadProgression();
+    await loadActiveQuests();
     await StorySystem.loadState();
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('game-screen').classList.remove('hidden');
@@ -941,7 +942,11 @@ function renderQuestList(quests) {
     }
     el.innerHTML = quests.map(q => `
         <div class="border border-amber-700 rounded-xl p-3">
-            <div class="font-bold text-amber-200">${q.title}</div>
+            <div class="flex items-center justify-between gap-2">
+                <div class="font-bold text-amber-200">${q.title}</div>
+                <span class="rounded-full bg-zinc-800 px-2 py-1 text-[9px] text-purple-300">${q.type || 'Quest'}</span>
+            </div>
+            <div class="text-[10px] text-zinc-300 mt-1">${(q.objectives || []).join(' • ')}</div>
             <div class="text-amber-500 mt-1">Progress: ${q.progress || 0} / ${q.targetAmount || 1}</div>
             ${q.completed ? '<div class="text-emerald-400 mt-1">✓ READY TO COMPLETE</div>' : ''}
             ${q.completed
@@ -950,6 +955,15 @@ function renderQuestList(quests) {
                 : ''}
         </div>
     `).join('');
+}
+
+async function loadActiveQuests() {
+    try {
+        const quests = await apiFetch('/quests/active');
+        if (!quests) return;
+        activeQuestsLocal = quests;
+        renderQuestList(activeQuestsLocal);
+    } catch (e) { console.error('loadActiveQuests:', e); }
 }
 
 async function loadAvailableQuests() {
@@ -965,6 +979,8 @@ async function loadAvailableQuests() {
         el.innerHTML = quests.map(q => `
             <div class="border border-amber-700 rounded-xl p-3 text-xs">
                 <div class="font-bold text-amber-200">${q.title}</div>
+                <div class="text-[9px] text-purple-300 mt-1">${q.type || 'Quest'}</div>
+                <div class="text-[10px] text-zinc-300 mt-1">${(q.objectives || []).join(' • ')}</div>
                 <div class="text-amber-500">Req LVL ${q.requiredLevel} | +${q.xpReward} XP | +${q.goldReward} Gold</div>
                 <button onclick="acceptQuest('${q.id}')" class="mt-2 text-[10px] bg-amber-900 hover:bg-amber-700 px-3 py-1 rounded">ACCEPT</button>
             </div>
@@ -977,23 +993,8 @@ async function acceptQuest(id) {
         const accepted = await apiFetch(`/quests/${id}/accept`, 'POST');
         if (!accepted) return;
 
-        // QuestDto: { id, title, requiredLevel, goldReward, xpReward, objectives[] }
-        // objectives is List<string> descriptions e.g. ["Win one combat encounter"]
-        // Determine targetAmount from objectives length (each is typically target=1)
-        const isKillQuest  = accepted.objectives && accepted.objectives.some(o => o.toLowerCase().includes('win') || o.toLowerCase().includes('kill') || o.toLowerCase().includes('combat'));
-        const isVisitQuest = accepted.objectives && accepted.objectives.some(o => o.toLowerCase().includes('travel') || o.toLowerCase().includes('visit'));
-        activeQuestsLocal.push({
-            id:           accepted.id,
-            title:        accepted.title,
-            progress:     0,
-            targetAmount: 1,
-            completed:    false,
-            type:         isVisitQuest ? 'visit' : 'kill',
-            objectives:   accepted.objectives || []
-        });
-
+        await loadActiveQuests();
         showToast('Quest accepted!', 'amber');
-        renderQuestList(activeQuestsLocal);
         document.getElementById('available-quests').classList.add('hidden');
     } catch(e) { showToast(e.message, 'red'); }
 }
@@ -1001,10 +1002,8 @@ async function acceptQuest(id) {
 async function completeQuest(id) {
     try {
         await apiFetch(`/quests/${id}/complete`, 'POST');
-        // Remove from local tracking
-        activeQuestsLocal = activeQuestsLocal.filter(q => q.id !== id);
+        await loadActiveQuests();
         showToast('Quest completed! Rewards claimed!', 'emerald');
-        renderQuestList(activeQuestsLocal);
         await loadPlayer();
     } catch(e) { showToast(e.message, 'red'); }
 }
@@ -1044,18 +1043,7 @@ async function loadZones() {
                     await apiFetch(`/world/zones/${zone.id}/travel`, 'POST');
                     currentZoneId = zone.id;
                     showToast('Travelled to ' + zone.name, 'emerald');
-                    // Advance local "visit" quest objectives for this zone
-                    activeQuestsLocal.forEach(q => {
-                        if (!q.completed && q.objectives &&
-                            q.objectives.some(o => o.toLowerCase().includes(zone.name.toLowerCase()))) {
-                            q.progress = Math.min((q.progress || 0) + 1, q.targetAmount || 1);
-                            if (q.progress >= (q.targetAmount || 1)) {
-                                q.completed = true;
-                                showToast('Quest ready: ' + q.title + '!', 'emerald');
-                            }
-                        }
-                    });
-                    renderQuestList(activeQuestsLocal);
+                    await loadActiveQuests();
                     await loadPlayer();
                     loadZones();
                 } catch(e) { showToast(e.message, 'red'); }
@@ -1149,21 +1137,13 @@ async function manualAttack() {
         if (state.result === 1 || state.result === 'Victory') {
             showToast('Victory!', 'emerald');
 
-            // Advance kill quest objectives locally
-            activeQuestsLocal.forEach(q => {
-                if (!q.completed) {
-                    q.progress = (q.progress || 0) + 1;
-                    if (q.progress >= (q.targetAmount || 1)) q.completed = true;
-                }
-            });
-            renderQuestList(activeQuestsLocal);
-
             const wasAuto = autoMode;   // capture before stopAutoCombat clears it
             const wasBoss = activeCombat?.isBoss;
             const chapterId = activeCombat?.chapterId;
             stopAutoCombat();
             activeCombat = null;
             await loadPlayer();
+            await loadActiveQuests();
             if (wasBoss) await loadProgression();
             if (chapterId) await StorySystem.showChapterEnding(chapterId);
 
@@ -1545,9 +1525,10 @@ function renderProgression() {
                         <div class="text-[9px] text-red-300">${dungeon.bossName} • ${dungeon.bossHp} HP • ${dungeon.bossAttack} ATK</div>
                         <div class="text-[9px] text-amber-300 mt-1">Recommended Lv ${dungeon.recommendedLevelRange} • ${dungeon.difficultyDescription}</div>
                         <div class="text-[9px] text-zinc-400">Unlocks ${dungeon.companionName} • Victories: ${dungeon.victories}</div>
+                        <div class="text-[9px] ${dungeon.unlocked ? 'text-emerald-300' : 'text-amber-300'} mt-1">${dungeon.unlocked ? 'READY TO ENTER' : progressionData.level < dungeon.requiredLevel ? `Requires level ${dungeon.requiredLevel}` : 'Defeat the previous boss first'}</div>
                     </div>
                 </div>
-                <button onclick="startDungeon('${dungeon.id}')" class="text-[9px] bg-red-900 hover:bg-red-700 px-3 py-2 rounded" ${dungeon.unlocked ? '' : 'disabled'}>${dungeon.unlocked ? 'ENTER' : `LVL ${dungeon.requiredLevel}`}</button>
+                <button onclick="startDungeon('${dungeon.id}')" class="text-[9px] bg-red-900 hover:bg-red-700 px-3 py-2 rounded" ${dungeon.unlocked ? '' : 'disabled'}>${dungeon.unlocked ? 'ENTER' : progressionData.level < dungeon.requiredLevel ? `LVL ${dungeon.requiredLevel}` : 'LOCKED'}</button>
             </div>
             <div class="text-[9px] text-amber-300 mt-3">Rewards: ${dungeon.xpReward} XP • ${dungeon.goldReward} gold</div>
         </div>
@@ -1640,6 +1621,7 @@ async function craftRecipe(recipeId) {
         progressionData = result.state;
         renderProgression();
         await loadInventory();
+        await loadActiveQuests();
         showToast(result.message, 'emerald');
     } catch (e) { showToast(e.message, 'red'); }
 }

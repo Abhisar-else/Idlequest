@@ -51,7 +51,7 @@ public sealed class WorldService : IWorldService
         // Advance any active "visit" quest objectives whose description mentions this zone.
         // Seed quest: "Deep Woods" objective Id="visit", Description="Travel to Shadow Forest"
         // We match by checking if the zone name appears in the objective description.
-        await AdvanceVisitQuestsAsync(player, zone.Name, ct);
+        await AdvanceVisitQuestsAsync(player, zone.Id, zone.Name, ct);
 
         await _players.UpdateAsync(player, ct);
         await _cache.RemoveAsync($"player:{playerId}", ct);
@@ -67,7 +67,8 @@ public sealed class WorldService : IWorldService
 
     // ── Private helpers ──────────────────────────────────────────────────────
 
-    private async Task AdvanceVisitQuestsAsync(Domain.Aggregates.Player player, string zoneName, CancellationToken ct)
+    private async Task AdvanceVisitQuestsAsync(
+        Domain.Aggregates.Player player, int zoneId, string zoneName, CancellationToken ct)
     {
         if (player.ActiveQuests.Count == 0) return;
 
@@ -76,14 +77,17 @@ public sealed class WorldService : IWorldService
             var quest = await _quests.GetByIdAsync(state.QuestId, ct);
             if (quest is null) continue;
 
-            // Only process objectives with Id = "visit"
-            var visitObj = quest.Objectives.FirstOrDefault(o => o.Id == "visit");
+            var visitObj = quest.Objectives.FirstOrDefault();
             if (visitObj is null) continue;
+            var objectiveParts = visitObj.Id.Split(':', 2);
+            if (objectiveParts[0] != "visit") continue;
 
-            // Check if this zone matches the objective description
-            if (!visitObj.Description.Contains(zoneName, StringComparison.OrdinalIgnoreCase)) continue;
+            var matchesZone = objectiveParts.Length == 2
+                ? objectiveParts[1] == zoneId.ToString()
+                : visitObj.Description.Contains(zoneName, StringComparison.OrdinalIgnoreCase);
+            if (!matchesZone) continue;
 
-            state.Progress++;
+            state.Progress = Math.Min(visitObj.TargetAmount, state.Progress + 1);
             if (state.Progress >= visitObj.TargetAmount)
                 state.Completed = true;
         }

@@ -227,6 +227,102 @@ public sealed class SeedDataHostedService : IHostedService
             await db.SaveChangesAsync(ct);
             _log.LogInformation("Seeded quests.");
         }
+
+        var additionalQuests = new[]
+        {
+            new Quest
+            {
+                Id = Guid.Parse("20000000-0000-4000-8000-000000000001"),
+                Title = "Stock the Satchel",
+                RequiredLevel = 1,
+                GoldReward = 65,
+                XpReward = 120,
+                Objectives = [new QuestObjective
+                {
+                    Id = "gather:goblin-tooth",
+                    Description = "Gather 5 Goblin Teeth",
+                    TargetAmount = 5
+                }]
+            },
+            new Quest
+            {
+                Id = Guid.Parse("20000000-0000-4000-8000-000000000002"),
+                Title = "Shadow Forest Patrol",
+                RequiredLevel = 10,
+                GoldReward = 180,
+                XpReward = 320,
+                Objectives = [new QuestObjective
+                {
+                    Id = "kill:2",
+                    Description = "Defeat 5 enemies in the Shadow Forest",
+                    TargetAmount = 5
+                }]
+            },
+            new Quest
+            {
+                Id = Guid.Parse("20000000-0000-4000-8000-000000000003"),
+                Title = "Map the Cursed Ruins",
+                RequiredLevel = 15,
+                GoldReward = 150,
+                XpReward = 280,
+                Objectives = [new QuestObjective
+                {
+                    Id = "visit:3",
+                    Description = "Travel to the Cursed Ruins",
+                    TargetAmount = 1
+                }]
+            },
+            new Quest
+            {
+                Id = Guid.Parse("20000000-0000-4000-8000-000000000004"),
+                Title = "The Smith's Commission",
+                RequiredLevel = 15,
+                GoldReward = 250,
+                XpReward = 450,
+                Objectives = [new QuestObjective
+                {
+                    Id = "craft:shadowfang-sword",
+                    Description = "Craft a Shadowfang Sword",
+                    TargetAmount = 1
+                }]
+            },
+            new Quest
+            {
+                Id = Guid.Parse("20000000-0000-4000-8000-000000000005"),
+                Title = "Guardian of the Woods",
+                RequiredLevel = 4,
+                GoldReward = 100,
+                XpReward = 180,
+                Objectives = [new QuestObjective
+                {
+                    Id = "boss:forest-guardian",
+                    Description = "Defeat the Forest Guardian",
+                    TargetAmount = 1
+                }]
+            },
+            new Quest
+            {
+                Id = Guid.Parse("20000000-0000-4000-8000-000000000006"),
+                Title = "Break the Dragon Oath",
+                RequiredLevel = 30,
+                GoldReward = 850,
+                XpReward = 1500,
+                Objectives = [new QuestObjective
+                {
+                    Id = "boss:dragon-king",
+                    Description = "Defeat the Dragon King",
+                    TargetAmount = 1
+                }]
+            }
+        };
+        var existingQuestIds = (await db.Quests.Select(quest => quest.Id).ToListAsync(ct)).ToHashSet();
+        var missingQuests = additionalQuests.Where(quest => !existingQuestIds.Contains(quest.Id)).ToList();
+        if (missingQuests.Count > 0)
+        {
+            db.Quests.AddRange(missingQuests);
+            await db.SaveChangesAsync(ct);
+            _log.LogInformation("Added {QuestCount} typed quests.", missingQuests.Count);
+        }
     }
 
     private static Enemy MakeEnemy(string name, string emoji, int zoneId, int level, StatBlock stats, Guid? id = null) =>

@@ -210,7 +210,7 @@
         modalContent().innerHTML = `
             <div class="story-dialogue story-transition min-h-screen flex items-end sm:items-center justify-center p-3 sm:p-6">
                 <div class="w-full max-w-5xl">
-                    <div class="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-5 items-end">
+                    <div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-5 items-end">
                         <img src="${artworkFor(chapter, "boss")}"
                             alt="${escapeHtml(chapter.bossName)}"
                             class="story-artwork w-full h-72 sm:h-[430px] object-contain bg-zinc-950 rounded-2xl border-2 border-amber-500/70 shadow-2xl">
@@ -336,10 +336,13 @@
     }
 
     async function showBossDialogue(dungeonId) {
-        if (!state) await loadState();
+        await loadState();
         if (!state) return true;
         const chapter = state.chapters.find(item => item.id === dungeonId);
-        if (!chapter?.unlocked) return false;
+        if (!chapter?.unlocked) {
+            showToast("Reach the required level and defeat the previous boss to enter.", "amber");
+            return false;
+        }
         showDialogue(chapter, false);
         return new Promise(resolve => {
             dialogueResolve = resolve;

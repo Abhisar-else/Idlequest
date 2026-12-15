@@ -138,6 +138,7 @@ Base URL example: `http://localhost:5098/api` (adjust to your run output).
 | POST | `/story/intro-seen` | Bearer |
 | POST | `/story/chapters/{chapterId}/open` | Bearer |
 | GET | `/quests/available` | Bearer |
+| GET | `/quests/active` | Bearer; includes authoritative objective type and progress |
 | POST | `/quests/{id}/accept` | Bearer |
 | POST | `/quests/{id}/complete` | Bearer |
 | POST | `/combat/start/{zoneId}` | Bearer |
@@ -173,6 +174,12 @@ XP to the next level starts at 420 and grows by 18% each level, rounding each ne
 Warriors gain 14 HP, 4 attack, and 2 defense per level. Mages gain 14 HP, 2 attack, 1 defense, and 4 magic power; their magic power also provides a small arcane ward in combat. Rogues gain 10 HP, 4 attack, 1 defense, and 2 speed; speed improves evasion and auto-attack cadence. Normal enemy HP and attack scale against interpolated player-level targets. New vampire, bat, sprite, skeleton, wyrm, and harpy encounters are seeded into the existing zones without removing prior enemies.
 
 The deterministic combat audit runs 10,000 simulations per tested class and encounter band. It reports win rate, turns, fight duration, damage taken, HP remaining after wins, expected and observed critical rates, expected and observed drops, XP and gold rates, fights and minutes per level, and estimated attempts per victory. Boss HP and attack receive small class and level adjustments; the live dungeon service uses the same rule as the simulation. Current seeded boss win rates are 60.8–80.6% per class, with 68.2–73.7% average win rates per boss. Results are emitted by `CombatBalanceSimulationTests` with detailed test output. Normal-fight assertions check the class-average band and report individual class outcomes.
+
+## Quests and boss dungeons
+
+The quest board includes hunt, exploration, gathering, crafting, and boss quests. Objective progress is updated by server combat victories, material drops, travel, and successful crafting; claiming a quest reward is rejected until its objective is complete. The active-quest API supplies the saved progress used by the UI.
+
+Boss dungeons require both the listed level and victory over each earlier story boss. The current level gates are Forest Guardian 5, Shadow Tyrant 12, Dragon King 30, Divine Sentinel 42, and Phoenix Sovereign 45. Dragon King is recommended for levels 27–30, but level 30 remains the entry requirement because level-27 combat simulations fall below the tested balance target. The dungeon list and story dialogue use the same server unlock state, so locked entries display the level or prior-boss requirement.
 
 ## Inventory stacks
 

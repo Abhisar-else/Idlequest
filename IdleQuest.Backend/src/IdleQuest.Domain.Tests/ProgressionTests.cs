@@ -425,6 +425,42 @@ public sealed class ProgressionTests
     }
 
     [Fact]
+    public void EveryPlayableBossMatchesItsStoryChapterAndUnlocksWithinTheRecommendedRange()
+    {
+        Assert.Equal(5, ProgressionCatalog.Dungeons.Select(dungeon => dungeon.Id).Distinct().Count());
+        Assert.Equal(ProgressionCatalog.Dungeons.Count,
+            ProgressionCatalog.Dungeons.Select(dungeon => ProgressionCatalog.GetBossId(dungeon.Id)).Distinct().Count());
+
+        foreach (var dungeon in ProgressionCatalog.Dungeons)
+        {
+            var chapter = ProgressionCatalog.FindStoryChapter(dungeon.Id);
+            Assert.NotNull(chapter);
+            Assert.Equal(dungeon.Id, chapter!.DungeonId);
+            Assert.Equal(dungeon.RequiredLevel, chapter.RequiredLevel);
+            Assert.Equal(dungeon.BossName, chapter.BossName);
+            var levelRange = dungeon.RecommendedLevelRange.TrimEnd('+').Split('-', StringSplitOptions.RemoveEmptyEntries);
+            var recommendedStart = int.Parse(levelRange[0]);
+            var recommendedEnd = levelRange.Length > 1 ? int.Parse(levelRange[1]) : recommendedStart;
+            Assert.InRange(dungeon.RequiredLevel, recommendedStart, recommendedEnd);
+        }
+    }
+
+    [Fact]
+    public void EachBossDungeonOpensAtItsGateAfterPriorBossVictories()
+    {
+        foreach (var (dungeon, index) in ProgressionCatalog.Dungeons.Select((dungeon, index) => (dungeon, index)))
+        {
+            var player = CreatePlayer();
+            player.Level = dungeon.RequiredLevel;
+            foreach (var previous in ProgressionCatalog.Dungeons.Take(index))
+                player.Skills.Add(new SkillEntry { Id = $"boss:{previous.Id}", Rank = 1 });
+
+            Assert.True(player.CanEnterStoryDungeon(dungeon.Id),
+                $"{dungeon.BossName} should open at level {dungeon.RequiredLevel} after earlier bosses are defeated.");
+        }
+    }
+
+    [Fact]
     public void ExistingBossVictory_UnlocksNextStoryChapter()
     {
         var player = CreatePlayer();

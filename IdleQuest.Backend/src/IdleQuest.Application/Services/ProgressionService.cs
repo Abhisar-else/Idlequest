@@ -11,11 +11,13 @@ public sealed class ProgressionService : IProgressionService
 {
     private readonly IPlayerRepository _players;
     private readonly ICacheService _cache;
+    private readonly IQuestRepository _quests;
 
-    public ProgressionService(IPlayerRepository players, ICacheService cache)
+    public ProgressionService(IPlayerRepository players, ICacheService cache, IQuestRepository quests)
     {
         _players = players;
         _cache = cache;
+        _quests = quests;
     }
 
     public async Task<ProgressionStateDto?> GetStateAsync(
@@ -33,7 +35,22 @@ public sealed class ProgressionService : IProgressionService
         var player = await _players.GetByIdAsync(playerId, ct)
                      ?? throw new DomainException("Player not found.");
         player.Craft(recipe);
+        await AdvanceCraftQuests(player, recipe.Id, ct);
         return await PersistAndMap(player, $"{recipe.Name} crafted.", ct);
+    }
+
+    private async Task AdvanceCraftQuests(Player player, string recipeId, CancellationToken ct)
+    {
+        foreach (var state in player.ActiveQuests.Where(quest => !quest.Completed))
+        {
+            var quest = await _quests.GetByIdAsync(state.QuestId, ct);
+            var objective = quest?.Objectives.FirstOrDefault();
+            if (objective is null || objective.Id != $"craft:{recipeId}") continue;
+
+            state.Progress = Math.Min(objective.TargetAmount, state.Progress + 1);
+            if (state.Progress >= objective.TargetAmount)
+                state.Completed = true;
+        }
     }
 
     public async Task<ProgressionActionResultDto?> UpgradeAsync(
@@ -151,7 +168,7 @@ public sealed class ProgressionService : IProgressionService
                     companion.Id,
                     companion.Name,
                     player.BossVictoryCount(dungeon.Id),
-                    player.Level >= dungeon.RequiredLevel);
+                    player.CanEnterStoryDungeon(dungeon.Id));
             }).ToList(),
             ProgressionCatalog.Enchantments.Select(enchantment =>
                 new EnchantmentDto(

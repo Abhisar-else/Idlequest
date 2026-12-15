@@ -295,13 +295,17 @@ public sealed class CombatService : ICombatService
             {
                 player.RecordBossVictory(dungeon);
                 materialFound = $"{dungeon.MaterialQuantity} {ProgressionCatalog.FindMaterial(dungeon.MaterialId)?.Name}";
+                await AdvanceGatherQuests(player, dungeon.MaterialId, dungeon.MaterialQuantity, ct);
             }
             else
             {
                 lootFound = await GrantRealLoot(player, ct);
-                materialFound = GrantEnemyMaterial(player, session.EnemyName);
+                var materialDrop = GrantEnemyMaterial(player, session.EnemyName);
+                materialFound = materialDrop.Message;
+                if (materialDrop.MaterialId is not null)
+                    await AdvanceGatherQuests(player, materialDrop.MaterialId, materialDrop.Quantity, ct);
             }
-            await AdvanceKillQuests(player, ct);
+            await AdvanceCombatQuests(player, session.ZoneId, dungeon?.Id, ct);
 
             // FIX: also do a partial HP regen on victory so longer play
             // sessions feel rewarding, not punishing. Restores 20 % of max HP
@@ -501,15 +505,15 @@ public sealed class CombatService : ICombatService
         return template.Name;
     }
 
-    private static string? GrantEnemyMaterial(Player player, string enemyName)
+    private static (string? Message, string? MaterialId, int Quantity) GrantEnemyMaterial(Player player, string enemyName)
     {
         var materialId = ProgressionCatalog.MaterialForEnemy(enemyName);
-        if (materialId is null || Rng.NextDouble() > 0.65) return null;
+        if (materialId is null || Rng.NextDouble() > 0.65) return (null, null, 0);
 
         var quantity = 1 + Rng.Next(3);
         player.AddMaterial(materialId, quantity);
         var material = ProgressionCatalog.FindMaterial(materialId);
-        return $"{quantity} {material?.Name ?? "materials"}";
+        return ($"{quantity} {material?.Name ?? "materials"}", materialId, quantity);
     }
 
     private static bool IsRarityUnlocked(ItemRarity rarity, int level) => rarity switch
@@ -524,7 +528,7 @@ public sealed class CombatService : ICombatService
         _ => false
     };
 
-    private async Task AdvanceKillQuests(Player player, CancellationToken ct)
+    private async Task AdvanceCombatQuests(Player player, int zoneId, string? dungeonId, CancellationToken ct)
     {
         if (player.ActiveQuests.Count == 0) return;
 
@@ -533,11 +537,39 @@ public sealed class CombatService : ICombatService
             var quest = await _quests.GetByIdAsync(state.QuestId, ct);
             if (quest is null) continue;
 
-            var killObj = quest.Objectives.FirstOrDefault(o => o.Id == "kill");
-            if (killObj is null) continue;
+            var objective = quest.Objectives.FirstOrDefault();
+            if (objective is null) continue;
+            var objectiveParts = objective.Id.Split(':', 2);
+            var objectiveType = objectiveParts[0];
+            var scope = objectiveParts.Length == 2 ? objectiveParts[1] : null;
 
-            state.Progress++;
-            if (state.Progress >= killObj.TargetAmount)
+            var matches = objectiveType switch
+            {
+                "kill" => scope is null || scope == zoneId.ToString(),
+                "boss" => dungeonId is not null && scope == dungeonId,
+                _ => false
+            };
+            if (!matches) continue;
+
+            state.Progress = Math.Min(objective.TargetAmount, state.Progress + 1);
+            if (state.Progress >= objective.TargetAmount)
+                state.Completed = true;
+        }
+    }
+
+    private async Task AdvanceGatherQuests(
+        Player player, string materialId, int quantity, CancellationToken ct)
+    {
+        if (quantity <= 0 || player.ActiveQuests.Count == 0) return;
+
+        foreach (var state in player.ActiveQuests.Where(quest => !quest.Completed))
+        {
+            var quest = await _quests.GetByIdAsync(state.QuestId, ct);
+            var objective = quest?.Objectives.FirstOrDefault();
+            if (objective is null || objective.Id != $"gather:{materialId}") continue;
+
+            state.Progress = Math.Min(objective.TargetAmount, state.Progress + quantity);
+            if (state.Progress >= objective.TargetAmount)
                 state.Completed = true;
         }
     }

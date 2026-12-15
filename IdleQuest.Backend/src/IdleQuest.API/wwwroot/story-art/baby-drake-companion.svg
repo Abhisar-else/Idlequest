@@ -24,7 +24,7 @@
  <path d="M0 277 93 202l75 77 94-135 73 132 101-90 77 91 75-67 52 60v90H0Z" fill="#261b25"/>
  <path d="M183 230q39-76 75-3-36 18-75 3m188 12q33-55 64 0-31 16-64 0" fill="#e06934" opacity=".82"/>
  <path d="M0 310q122-31 255 0t385-4v54H0z" fill="url(#ground)"/><path d="M0 319q125-28 247 0t393-7" fill="none" stroke="#ffc270" stroke-opacity=".23" stroke-width="3"/>
- <g fill="#ffc270" opacity=".64"><circle cx="94" cy="293" r="2"/><circle cx="175" cy="263" r="1.5"/><circle cx="311" cy="295" r="2"/><circle cx="506" cy="268" r="1.7"/><circle cx="572" cy="312" r="2"/></g><ellipse cx="320" cy="207" rx="200" ry="144" fill="#f8cd69" opacity=".18" filter="url(#softGlow)"/><g transform="translate(64 18) scale(.94)">
+ <g fill="#ffc270" opacity=".64"><circle cx="94" cy="293" r="2"/><circle cx="175" cy="263" r="1.5"/><circle cx="311" cy="295" r="2"/><circle cx="506" cy="268" r="1.7"/><circle cx="572" cy="312" r="2"/></g><ellipse cx="320" cy="207" rx="200" ry="144" fill="#f8cd69" opacity=".18" filter="url(#softGlow)"/><g transform="translate(40 8) scale(1.08)">
 <g stroke="#263329" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
  <path d="M220 194q-18 69 39 77 60 7 92-32-39 12-53-10" fill="none" stroke="#557b58" stroke-width="17"/>
  <path d="M178 176q-25-93-95-108 21 52 40 97-42-24-66-21 32 42 89 67z" fill="#70a277"/><path d="M182 177q-14-60-55-81m57 87q-25-25-49-29" fill="none" stroke="#b5dfae" stroke-width="5"/>

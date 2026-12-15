@@ -175,9 +175,17 @@ public static class ProgressionCatalog
     {
         "Goblin Scout" => "goblin-tooth",
         "Forest Troll" => "troll-hide",
+        "Moss Sprite" => "iron-ore",
+        "Moon Bat" => "shadow-essence",
         "Shadow Wraith" => "shadow-essence",
+        "Vampire Thrall" => "shadow-essence",
+        "Blood Crow" => "shadow-essence",
         "Ruin Guardian" => "ancient-core",
+        "Crypt Vampire" => "holy-essence",
+        "Bone Knight" => "ancient-core",
         "Young Drake" => "dragon-scale",
+        "Frost Wyrm" => "dragon-scale",
+        "Nightmare Harpy" => "poison-essence",
         _ => null
     };
 }

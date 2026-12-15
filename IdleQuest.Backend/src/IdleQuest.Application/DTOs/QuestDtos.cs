@@ -6,4 +6,9 @@ public sealed record QuestDto(
     int RequiredLevel,
     long GoldReward,
     long XpReward,
-    IReadOnlyList<string> Objectives);
+    IReadOnlyList<string> Objectives,
+    string Type = "Quest",
+    string ObjectiveId = "",
+    int TargetAmount = 1,
+    int Progress = 0,
+    bool Completed = false);

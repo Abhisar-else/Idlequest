@@ -95,7 +95,8 @@ public sealed class CombatBalanceSimulationTests
                 Assert.Equal(result, repeated);
                 Assert.Equal(BattlesPerScenario, result.Battles);
                 Assert.InRange(result.WinRate, 0, 1);
-                Assert.InRange(result.WinRate, 0.60, 0.85);
+                Assert.True(result.WinRate is >= 0.60 and <= 0.85,
+                    $"{boss.BossName} at level {boss.RequiredLevel} for {characterClass} has a {result.WinRate:P1} win rate.");
                 winRates.Add(result.WinRate);
 
                 _output.WriteLine(
