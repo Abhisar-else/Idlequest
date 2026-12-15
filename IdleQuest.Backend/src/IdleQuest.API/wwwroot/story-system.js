@@ -7,15 +7,13 @@
     let typeTimer = null;
     let pageTimer = null;
     let dialogueResolve = null;
-    let currentDialogueText = "";
 
     class NarratorAudioService {
         constructor() {
-            this.muted = localStorage.getItem("iq_narrator_muted") === "true";
-            this.volume = Number(localStorage.getItem("iq_narrator_volume") || "0.9");
+            this.volume = 0.9;
             this.voice = null;
             this.synthesis = window.speechSynthesis;
-            this.onStatus = null;
+            this.requestId = 0;
         }
 
         get available() {
@@ -27,12 +25,16 @@
             let voices = this.synthesis.getVoices();
             if (voices.length === 0) {
                 voices = await new Promise(resolve => {
-                    const timeout = window.setTimeout(() => resolve(this.synthesis.getVoices()), 1200);
+                    let settled = false;
+                    let timeout = null;
                     const handleVoices = () => {
-                        window.clearTimeout(timeout);
+                        if (settled) return;
+                        settled = true;
+                        if (timeout !== null) window.clearTimeout(timeout);
                         this.synthesis.removeEventListener("voiceschanged", handleVoices);
                         resolve(this.synthesis.getVoices());
                     };
+                    timeout = window.setTimeout(handleVoices, 1200);
                     this.synthesis.addEventListener("voiceschanged", handleVoices);
                 });
             }
@@ -46,26 +48,22 @@
         }
 
         async speak(text) {
-            if (!this.available || this.muted || !text) return;
+            if (!this.available || !text) return;
             this.stop();
+            const requestId = this.requestId;
             const utterance = new SpeechSynthesisUtterance(text);
             this.voice = this.voice || await this.ensureVoice();
+            if (requestId !== this.requestId) return;
             utterance.voice = this.voice;
             utterance.rate = 0.82;
             utterance.pitch = 0.78;
             utterance.volume = this.volume;
-            utterance.onstart = () => this.report("Narrating");
-            utterance.onend = () => this.report("Narration complete");
-            utterance.onerror = event => this.report(event.error === "interrupted" ? "Narration stopped" : "Narration unavailable");
             this.synthesis.speak(utterance);
         }
 
         stop() {
+            this.requestId++;
             if (this.available) this.synthesis.cancel();
-        }
-
-        report(status) {
-            if (this.onStatus) this.onStatus(status);
         }
     }
 
@@ -93,6 +91,17 @@
         clearTimeout(pageTimer);
         typeTimer = null;
         pageTimer = null;
+    }
+
+    function storyDuration(text, minimum) {
+        const words = String(text || "").trim().split(/\s+/).filter(Boolean).length;
+        return Math.max(minimum, words * 450 + 1800);
+    }
+
+    function syncStoryProgress(duration) {
+        modalContent().querySelectorAll(".story-progress-fill").forEach(fill => {
+            fill.style.animationDuration = `${duration}ms`;
+        });
     }
 
     function close() {
@@ -139,7 +148,6 @@
             }
         ];
         const page = pages[pageIndex];
-        currentDialogueText = page.text;
         modal().classList.remove("hidden");
         modalContent().innerHTML = `
             <div class="story-transition min-h-screen flex items-center justify-center p-3 sm:p-6 bg-[radial-gradient(circle_at_top,#3a2818,#09070b_72%)]">
@@ -164,10 +172,14 @@
             </div>
         `;
         narrator.speak(page.text);
+        const duration = storyDuration(
+            page.text,
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 7000 : 8500);
+        syncStoryProgress(duration);
         pageTimer = window.setTimeout(() => {
             if (pageIndex < pages.length - 1) renderStorybook(chapter, pageIndex + 1);
             else close();
-        }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 7000 : 8500);
+        }, duration);
     }
 
     function typeText(text, element) {
@@ -193,7 +205,6 @@
         clearStoryTimers();
         currentChapter = chapter;
         const text = ending ? chapter.ending : chapter.bossIntro;
-        currentDialogueText = text;
         const title = ending ? "CHAPTER ENDING" : "BOSS ENCOUNTER";
         modal().classList.remove("hidden");
         modalContent().innerHTML = `
@@ -220,7 +231,9 @@
         `;
         typeText(text, document.getElementById("story-dialogue-text"));
         narrator.speak(text);
-        pageTimer = window.setTimeout(() => continueDialogue(), 9000);
+        const duration = storyDuration(text, 9000);
+        syncStoryProgress(duration);
+        pageTimer = window.setTimeout(() => continueDialogue(), duration);
     }
 
     function continueDialogue() {
@@ -282,7 +295,6 @@
     async function showOpening() {
         if (!state) await loadState();
         if (!state || state.introSeen) return;
-        currentDialogueText = data.openingText + " " + data.openingPrompt;
         modal().classList.remove("hidden");
         modalContent().innerHTML = `
             <div class="story-transition min-h-screen flex items-center justify-center p-3 sm:p-6 bg-[radial-gradient(circle_at_top,#4b3217,#09070b_72%)]">
@@ -303,8 +315,11 @@
                 </article>
             </div>
         `;
-        narrator.speak(data.openingText + " " + data.openingPrompt);
-        pageTimer = window.setTimeout(beginJourney, 9000);
+        const openingText = data.openingText + " " + data.openingPrompt;
+        narrator.speak(openingText);
+        const duration = storyDuration(openingText, 9000);
+        syncStoryProgress(duration);
+        pageTimer = window.setTimeout(beginJourney, duration);
     }
 
     async function beginJourney() {
