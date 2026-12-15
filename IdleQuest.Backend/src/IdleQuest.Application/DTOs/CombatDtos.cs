@@ -13,6 +13,9 @@ public sealed record CombatStateDto(
     int PlayerHp,
     int PlayerMaxHp,
     CombatResult Result,
-    IReadOnlyList<string> RecentLog);
+    IReadOnlyList<string> RecentLog,
+    int WaveNumber = 0,
+    int WaveCount = 0,
+    bool IsBoss = false);
 
 public sealed record IdleRewardsDto(long XpGained, long GoldGained, double OfflineHoursCapped);

@@ -7,6 +7,19 @@
     let typeTimer = null;
     let pageTimer = null;
     let dialogueResolve = null;
+    const storySkipKey = "idlequest-story-skip";
+
+    function storySkipped() {
+        try { return window.localStorage.getItem(storySkipKey) === "true"; }
+        catch (_) { return false; }
+    }
+
+    function setStorySkipped(enabled) {
+        try {
+            if (enabled) window.localStorage.setItem(storySkipKey, "true");
+            else window.localStorage.removeItem(storySkipKey);
+        } catch (_) { }
+    }
 
     class NarratorAudioService {
         constructor() {
@@ -153,7 +166,10 @@
             <div class="story-transition min-h-screen flex items-center justify-center p-3 sm:p-6 bg-[radial-gradient(circle_at_top,#3a2818,#09070b_72%)]">
                 <article class="story-page story-serif relative w-full max-w-3xl min-h-[70vh] rounded-sm p-8 sm:p-14">
                     <div class="relative z-10 flex flex-col min-h-[60vh]">
-                        <div class="text-[11px] tracking-[0.28em] uppercase">${escapeHtml(page.eyebrow)}</div>
+                        <div class="flex items-center justify-between gap-3 text-[11px] tracking-[0.28em] uppercase">
+                            <span>${escapeHtml(page.eyebrow)}</span>
+                            <button onclick="StorySystem.skipAllStory()" class="text-[9px] border border-amber-900/50 rounded-lg px-3 py-2 hover:bg-amber-900/20">SKIP STORY</button>
+                        </div>
                         <div class="text-center my-6">
                             <img src="${artworkFor(chapter, page.kind)}"
                                 alt="${escapeHtml(page.title)}"
@@ -223,6 +239,10 @@
                                 <div class="story-progress h-1 bg-amber-900/30 rounded overflow-hidden mt-6">
                                     <div class="story-progress-fill h-full bg-amber-500"></div>
                                 </div>
+                                <div class="flex flex-wrap justify-end gap-2 mt-5">
+                                    <button onclick="StorySystem.skipDialogue()" class="text-[9px] border border-zinc-600 px-3 py-2 rounded-lg hover:bg-zinc-800">SKIP DIALOGUE</button>
+                                    <button onclick="StorySystem.skipAllStory()" class="text-[9px] border border-amber-700 px-3 py-2 rounded-lg hover:bg-amber-900">ALWAYS SKIP STORY</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -289,12 +309,17 @@
         }
         await apiFetch(`/story/chapters/${chapterId}/open`, "POST");
         state = await apiFetch("/story");
+        if (storySkipped()) return;
         renderStorybook(chapter);
     }
 
     async function showOpening() {
         if (!state) await loadState();
         if (!state || state.introSeen) return;
+        if (storySkipped()) {
+            await beginJourney(false);
+            return;
+        }
         modal().classList.remove("hidden");
         modalContent().innerHTML = `
             <div class="story-transition min-h-screen flex items-center justify-center p-3 sm:p-6 bg-[radial-gradient(circle_at_top,#4b3217,#09070b_72%)]">
@@ -311,6 +336,10 @@
                         <div class="story-progress h-1 bg-amber-900/30 rounded overflow-hidden mt-8">
                             <div class="story-progress-fill h-full bg-amber-900"></div>
                         </div>
+                        <div class="flex justify-center gap-3 mt-6">
+                            <button onclick="StorySystem.beginJourney()" class="text-[10px] bg-amber-900 hover:bg-amber-700 px-4 py-3 rounded-lg">CONTINUE</button>
+                            <button onclick="StorySystem.skipOpening()" class="text-[10px] border border-amber-900 px-4 py-3 rounded-lg">SKIP STORY</button>
+                        </div>
                     </div>
                 </article>
             </div>
@@ -322,7 +351,7 @@
         pageTimer = window.setTimeout(beginJourney, duration);
     }
 
-    async function beginJourney() {
+    async function beginJourney(openFirstChapter = true) {
         clearStoryTimers();
         try {
             const result = await apiFetch("/story/intro-seen", "POST");
@@ -331,8 +360,32 @@
             state = state || null;
         }
         close();
-        if (state?.chapters?.[0]?.unlocked)
+        if (openFirstChapter && !storySkipped() && state?.chapters?.[0]?.unlocked)
             await openChapter(state.chapters[0].id);
+    }
+
+    async function skipOpening() {
+        setStorySkipped(true);
+        await beginJourney(false);
+    }
+
+    function skipDialogue() {
+        continueDialogue();
+    }
+
+    function skipAllStory() {
+        setStorySkipped(true);
+        if (dialogueResolve) {
+            continueDialogue();
+            return;
+        }
+        close();
+    }
+
+    function toggleStorySkip() {
+        setStorySkipped(!storySkipped());
+        openJournal();
+        showToast(storySkipped() ? "Story scenes will be skipped." : "Story scenes are enabled.", "amber");
     }
 
     async function showBossDialogue(dungeonId) {
@@ -343,6 +396,7 @@
             showToast("Reach the required level and defeat the previous boss to enter.", "amber");
             return false;
         }
+        if (storySkipped()) return true;
         showDialogue(chapter, false);
         return new Promise(resolve => {
             dialogueResolve = resolve;
@@ -350,6 +404,7 @@
     }
 
     async function showChapterEnding(dungeonId) {
+        if (storySkipped()) return;
         if (!state) await loadState();
         if (!state) return;
         const chapter = state.chapters.find(item => item.id === dungeonId);
@@ -376,6 +431,13 @@
                             <h1 class="text-2xl sm:text-4xl font-bold mt-2">${data.controls.journal}</h1>
                         </div>
                         <button onclick="StorySystem.close()" class="text-xs border border-zinc-600 px-4 py-2 rounded">${data.controls.close}</button>
+                    </div>
+                    <div class="mb-5 flex items-center justify-between gap-3 rounded-xl border border-amber-900/60 bg-zinc-950/70 p-4">
+                        <div>
+                            <div class="text-[10px] text-amber-300">STORY SCENES</div>
+                            <div class="text-[9px] text-zinc-400 mt-1">Choose whether intros and boss dialogue play.</div>
+                        </div>
+                        <button onclick="StorySystem.toggleStorySkip()" class="text-[9px] rounded-lg px-3 py-2 ${storySkipped() ? "bg-emerald-900 text-emerald-200" : "border border-zinc-600 text-zinc-300"}">${storySkipped() ? "SKIP ON" : "SKIP OFF"}</button>
                     </div>
                     <div class="grid md:grid-cols-2 gap-4">
                         ${chapters.map(chapter => `
@@ -409,13 +471,17 @@
         if (!state) return;
         const chapter = state.chapters.find(item => item.id === chapterId);
         if (!chapter?.completed) return;
-        showDialogue(chapter, true);
+        if (!storySkipped()) showDialogue(chapter, true);
     }
 
     window.StorySystem = Object.freeze({
         loadState,
         showOpening,
         beginJourney,
+        skipOpening,
+        skipDialogue,
+        skipAllStory,
+        toggleStorySkip,
         openChapter,
         openJournal,
         showBossDialogue,

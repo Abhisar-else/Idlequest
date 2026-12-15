@@ -181,6 +181,8 @@ The quest board includes hunt, exploration, gathering, crafting, and boss quests
 
 Boss dungeons require both the listed level and victory over each earlier story boss. The current level gates are Forest Guardian 5, Shadow Tyrant 12, Dragon King 30, Divine Sentinel 42, and Phoenix Sovereign 45. Dragon King is recommended for levels 27–30, but level 30 remains the entry requirement because level-27 combat simulations fall below the tested balance target. The dungeon list and story dialogue use the same server unlock state, so locked entries display the level or prior-boss requirement.
 
+Divine Sentinel's dungeon adds three enemy waves before its boss; Phoenix Sovereign's dungeon adds four. Wave kills grant normal encounter rewards and quest progress, restore a small amount of HP, then advance the same manual or automatic combat session. Existing SQLite combat sessions gain additive wave-state columns at startup. Story dialogue can be skipped per scene or disabled persistently from the story journal; the preference is stored in the current browser.
+
 ## Inventory stacks
 
 Inventory entries carry a stable `ItemTypeId` and positive `Quantity`. Pickup, shop, loot, crafted rewards, saves, and fusion use the same stack-aware domain operation. A stack matches only when its type identifier, name, category, rarity, bonus, emoji, and item-specific upgrade/enchantment/property skills match. Legacy rows receive a deterministic fallback key built from their full stored properties; startup merges only rows with matching keys and matching item skills. Equipped rows remain separate.

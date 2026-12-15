@@ -147,34 +147,40 @@ public sealed class CombatService : ICombatService
             await _sessions.UpdateAsync(existing, ct);
         }
 
-        // Boss stats use small class and level adjustments so the same gate
-        // presents a comparable challenge to each hero archetype. The 10k
-        // battle balance suite uses this exact scaling rule.
-        var bossStats = CombatRules.ScaleBossForClass(
-            dungeon.BossHp, dungeon.BossAttack, player.Level, player.Class);
+        var waveCount = ProgressionCatalog.DungeonWaveCount(dungeonId);
         var session = new CombatSession
         {
             Id = Guid.NewGuid(),
             PlayerId = playerId,
-            EnemyEntityId = ProgressionCatalog.GetBossId(dungeon.Id),
-            EnemyName = dungeon.BossName,
-            EnemyEmoji = dungeon.BossEmoji,
-            EnemyLevel = dungeon.RequiredLevel,
-            EnemyHp = bossStats.MaxHp,
-            EnemyMaxHp = bossStats.MaxHp,
-            EnemyAttack = bossStats.Attack,
             ZoneId = dungeon.ZoneId,
+            DungeonId = dungeon.Id,
+            WaveCount = waveCount,
+            WaveNumber = waveCount > 0 ? 1 : 0,
+            IsBoss = waveCount == 0,
             Result = CombatResult.Ongoing,
-            Log = new List<CombatLogLine>
+            Log = new List<CombatLogLine>()
+        };
+
+        if (waveCount > 0)
             {
-                new()
+            await LoadDungeonWaveEnemy(session, player, ct);
+            session.Log.Add(new CombatLogLine
                 {
                     At = DateTime.UtcNow,
-                    Message = $"Entered {dungeon.Name}. {dungeon.BossName} awaits!",
+                Message = $"Entered {dungeon.Name}. Wave 1 of {waveCount} begins; {dungeon.BossName} waits beyond the waves!",
                     Severity = "red"
+            });
                 }
+        else
+        {
+            SetDungeonBoss(session, player, dungeon);
+            session.Log.Add(new CombatLogLine
+            {
+                At = DateTime.UtcNow,
+                Message = $"Entered {dungeon.Name}. {dungeon.BossName} awaits!",
+                Severity = "red"
+            });
             }
-        };
 
         await _sessions.AddAsync(session, ct);
         await _hub.NotifyPlayerAsync(playerId, "CombatStarted", new
@@ -182,7 +188,9 @@ public sealed class CombatService : ICombatService
             sessionId = session.Id,
             enemyName = session.EnemyName,
             enemyHp = session.EnemyHp,
-            isBoss = true
+            isBoss = session.IsBoss,
+            waveNumber = session.WaveNumber,
+            waveCount = session.WaveCount
         });
         return Map(session, player);
     }
@@ -276,10 +284,16 @@ public sealed class CombatService : ICombatService
         if (session.EnemyHp <= 0)
         {
             // ── Victory ──────────────────────────────────────────────────
-            session.Result  = CombatResult.Victory;
             session.EnemyHp = 0;
 
             var dungeon = ProgressionCatalog.FindDungeonByEnemyId(session.EnemyEntityId);
+            if (session.WaveCount > 0 && !session.IsBoss && dungeon is null)
+            {
+                await CompleteDungeonWaveAsync(session, player, ct);
+            }
+            else
+            {
+                session.Result = CombatResult.Victory;
             var xp = dungeon?.XpReward ?? CombatRules.NormalExperienceReward(
                 player.Level, session.EnemyLevel, Rng.NextDouble());
             var baseGold = dungeon?.GoldReward ?? 18 + Rng.Next(45) + session.EnemyLevel * 2;
@@ -335,6 +349,7 @@ public sealed class CombatService : ICombatService
                 Message  = rewards,
                 Severity = "emerald"
             });
+        }
         }
         else
         {
@@ -447,6 +462,85 @@ public sealed class CombatService : ICombatService
     }
 
     // ── Private helpers ─────────────────────────────────────────────────────
+
+    private async Task CompleteDungeonWaveAsync(
+        CombatSession session, Player player, CancellationToken ct)
+    {
+        var xp = CombatRules.NormalExperienceReward(player.Level, session.EnemyLevel, Rng.NextDouble());
+        var gold = (long)Math.Round((18 + Rng.Next(45) + session.EnemyLevel * 2) * player.GoldMultiplier);
+        player.GainExperience(xp);
+        player.AddGold(gold);
+        player.EnemiesSlain++;
+
+        var loot = await GrantRealLoot(player, ct);
+        var material = GrantEnemyMaterial(player, session.EnemyName);
+        if (material.MaterialId is not null)
+            await AdvanceGatherQuests(player, material.MaterialId, material.Quantity, ct);
+        await AdvanceCombatQuests(player, session.ZoneId, null, ct);
+
+        var maxHp = player.EffectiveStats().MaxHp;
+        player.CurrentHp = Math.Min(maxHp, player.CurrentHp + Math.Max(1, (int)(maxHp * 0.10f)));
+
+        var dungeon = ProgressionCatalog.FindDungeon(session.DungeonId!)
+            ?? throw new DomainException("The active dungeon no longer exists.");
+        string transition;
+        if (session.WaveNumber < session.WaveCount)
+        {
+            session.WaveNumber++;
+            await LoadDungeonWaveEnemy(session, player, ct);
+            transition = $"Wave {session.WaveNumber} of {session.WaveCount} begins. Encountered {session.EnemyName}!";
+        }
+        else
+        {
+            SetDungeonBoss(session, player, dungeon);
+            transition = $"All {session.WaveCount} waves are clear. {dungeon.BossName} enters the battle!";
+        }
+
+        var rewardMessage = $"Wave cleared! +{xp} XP, +{gold} Gold.";
+        if (loot is not null) rewardMessage += $" Found {loot}.";
+        if (material.Message is not null) rewardMessage += $" Gathered {material.Message}.";
+        session.Log.Add(new CombatLogLine
+        {
+            At = DateTime.UtcNow,
+            Message = rewardMessage + " " + transition,
+            Severity = "emerald"
+        });
+
+        await _players.UpdateAsync(player, ct);
+        await _dispatcher.DispatchAsync(player.DomainEvents, ct);
+        player.ClearEvents();
+    }
+
+    private async Task LoadDungeonWaveEnemy(
+        CombatSession session, Player player, CancellationToken ct)
+    {
+        var enemy = await _enemies.GetRandomForZoneAsync(session.ZoneId, player.Level, ct);
+        var scaled = CombatRules.ScaleNormalEnemy(
+            enemy.Stats.MaxHp, enemy.Stats.Attack, enemy.Level, player.Level);
+        session.EnemyEntityId = enemy.Id;
+        session.EnemyName = enemy.Name;
+        session.EnemyEmoji = enemy.Emoji;
+        session.EnemyLevel = scaled.Level;
+        session.EnemyHp = scaled.MaxHp;
+        session.EnemyMaxHp = scaled.MaxHp;
+        session.EnemyAttack = scaled.Attack;
+        session.IsBoss = false;
+    }
+
+    private static void SetDungeonBoss(
+        CombatSession session, Player player, DungeonDefinition dungeon)
+    {
+        var bossStats = CombatRules.ScaleBossForClass(
+            dungeon.BossHp, dungeon.BossAttack, player.Level, player.Class);
+        session.EnemyEntityId = ProgressionCatalog.GetBossId(dungeon.Id);
+        session.EnemyName = dungeon.BossName;
+        session.EnemyEmoji = dungeon.BossEmoji;
+        session.EnemyLevel = dungeon.RequiredLevel;
+        session.EnemyHp = bossStats.MaxHp;
+        session.EnemyMaxHp = bossStats.MaxHp;
+        session.EnemyAttack = bossStats.Attack;
+        session.IsBoss = true;
+    }
 
     private async Task<string?> GrantRealLoot(Player player, CancellationToken ct)
     {
@@ -594,6 +688,9 @@ public sealed class CombatService : ICombatService
             p?.CurrentHp ?? 0,
             eff?.MaxHp   ?? 0,
             s.Result,
-            log);
+            log,
+            s.WaveNumber,
+            s.WaveCount,
+            s.IsBoss);
     }
 }

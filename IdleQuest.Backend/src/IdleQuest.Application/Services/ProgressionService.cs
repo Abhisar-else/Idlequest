@@ -168,7 +168,8 @@ public sealed class ProgressionService : IProgressionService
                     companion.Id,
                     companion.Name,
                     player.BossVictoryCount(dungeon.Id),
-                    player.CanEnterStoryDungeon(dungeon.Id));
+                    player.CanEnterStoryDungeon(dungeon.Id),
+                    ProgressionCatalog.DungeonWaveCount(dungeon.Id));
             }).ToList(),
             ProgressionCatalog.Enchantments.Select(enchantment =>
                 new EnchantmentDto(

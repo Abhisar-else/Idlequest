@@ -25,6 +25,7 @@ public sealed class SeedDataHostedService : IHostedService
         var db = scope.ServiceProvider.GetRequiredService<IdleQuestDbContext>();
         await db.Database.EnsureCreatedAsync(ct);
         await InventorySchemaMigration.ApplyAsync(db, ct);
+        await CombatSessionSchemaMigration.ApplyAsync(db, ct);
 
         var migratedPlayers = 0;
         foreach (var player in await db.Players.ToListAsync(ct))

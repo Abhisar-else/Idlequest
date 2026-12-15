@@ -161,6 +161,13 @@ public static class ProgressionCatalog
     public static DungeonDefinition? FindDungeonByEnemyId(Guid enemyId) =>
         Dungeons.FirstOrDefault(dungeon => GetBossId(dungeon.Id) == enemyId);
 
+    public static int DungeonWaveCount(string dungeonId) => dungeonId switch
+    {
+        "divine-sentinel" => 3,
+        "phoenix-sovereign" => 4,
+        _ => 0
+    };
+
     public static Guid GetBossId(string dungeonId) => dungeonId switch
     {
         "forest-guardian" => Guid.Parse("10000000-0000-0000-0000-000000000001"),

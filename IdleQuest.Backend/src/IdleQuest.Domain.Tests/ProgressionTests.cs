@@ -461,6 +461,16 @@ public sealed class ProgressionTests
     }
 
     [Fact]
+    public void LaterBossDungeonsHaveThreeAndFourEnemyWaves()
+    {
+        Assert.Equal(0, ProgressionCatalog.DungeonWaveCount("forest-guardian"));
+        Assert.Equal(0, ProgressionCatalog.DungeonWaveCount("shadow-tyrant"));
+        Assert.Equal(0, ProgressionCatalog.DungeonWaveCount("dragon-king"));
+        Assert.Equal(3, ProgressionCatalog.DungeonWaveCount("divine-sentinel"));
+        Assert.Equal(4, ProgressionCatalog.DungeonWaveCount("phoenix-sovereign"));
+    }
+
+    [Fact]
     public void ExistingBossVictory_UnlocksNextStoryChapter()
     {
         var player = CreatePlayer();

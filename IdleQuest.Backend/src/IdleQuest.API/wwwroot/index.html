@@ -16,9 +16,16 @@
         .pixel-border { image-rendering: pixelated; border: 4px solid #eab308; box-shadow: 0 0 0 6px #422006, 0 0 0 10px #78350f; }
         .stat-bar { height: 18px; background: #334155; border: 2px solid #eab308; position: relative; overflow: hidden; }
         .stat-fill { height: 100%; background: linear-gradient(90deg, #eab308, #f59e0b); transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
-        .character-avatar { width: 120px; height: 120px; background: linear-gradient(135deg, #78350f, #451a03); border: 6px solid #eab308; display: flex; align-items: center; justify-content: center; font-size: 52px; box-shadow: inset 0 0 30px rgba(0,0,0,0.6); }
-        .class-sprite { width: 1em; height: 1em; image-rendering: pixelated; flex: 0 0 auto; }
-        .character-avatar .class-sprite { width: 76px; height: 76px; }
+        .character-avatar { width: 120px; height: 120px; background: radial-gradient(circle at 50% 35%, #67441d, #271713 76%); border: 5px solid #eab308; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 24px rgba(0,0,0,.62), 0 8px 24px rgba(0,0,0,.34); }
+        .character-avatar[data-class="Mage"] { background: radial-gradient(circle at 50% 38%, #37326f, #141326 78%); border-color: #a78bfa; }
+        .character-avatar[data-class="Rogue"] { background: radial-gradient(circle at 50% 38%, #1e5052, #101a23 78%); border-color: #5eead4; }
+        .class-sprite { width: 1em; height: 1em; image-rendering: pixelated; overflow: visible; flex: 0 0 auto; }
+        .class-sprite-warrior { filter: drop-shadow(0 4px 3px rgba(0,0,0,.5)) drop-shadow(0 0 7px rgba(245,190,90,.2)); }
+        .class-sprite-mage { filter: drop-shadow(0 4px 3px rgba(0,0,0,.5)) drop-shadow(0 0 8px rgba(129,140,248,.35)); }
+        .class-sprite-rogue { filter: drop-shadow(0 4px 3px rgba(0,0,0,.5)) drop-shadow(0 0 8px rgba(45,212,191,.25)); }
+        .character-avatar .class-sprite { width: 82px; height: 82px; }
+        #combat-hero[data-class="Mage"] .class-sprite { filter: drop-shadow(0 0 10px rgba(129,140,248,.45)); }
+        #combat-hero[data-class="Rogue"] .class-sprite { filter: drop-shadow(0 0 10px rgba(45,212,191,.35)); }
         .log-entry { animation: logPop 0.4s ease forwards; }
         @keyframes logPop { 0% { opacity:0; transform:translateY(15px); } 100% { opacity:1; transform:translateY(0); } }
         .zone-card { transition: all 0.2s cubic-bezier(0.4,0,0.2,1); }
@@ -99,6 +106,7 @@
         .combat-companion-strike { animation: companionStrike .56s cubic-bezier(.2,.8,.25,1); }
         .combat-enemy-hit { animation: enemyHit .42s ease-out; }
         .combat-enemy-attack { animation: enemyAttack .5s cubic-bezier(.2,.8,.25,1); }
+        .combat-enemy-arrive { animation: enemyArrive .55s cubic-bezier(.18,.75,.2,1); }
         .combat-player-hit .combat-fighter { filter: brightness(1.8) sepia(.55) saturate(2); }
         .combat-enemy-hit .combat-fighter { filter: brightness(2) sepia(.45) saturate(1.5); }
         .combat-enemy-death .combat-fighter { animation: enemyDeath .9s ease-in forwards; }
@@ -179,6 +187,11 @@
             0%, 100% { transform: translateX(0) scale(1); }
             45% { transform: translateX(-40px) scale(1.08); }
         }
+        @keyframes enemyArrive {
+            0% { opacity: .25; transform: translateY(18px) scale(.82); }
+            70% { opacity: 1; transform: translateY(-4px) scale(1.06); }
+            100% { transform: translateY(0) scale(1); }
+        }
         @keyframes bossEnemyAttack {
             0%, 100% { transform: translateX(0) scale(1); }
             42% { transform: translateX(-54px) rotate(-3deg) scale(1.15); }
@@ -225,7 +238,7 @@
             .story-page, .story-dialogue, .story-transition,
             .story-artwork, .story-progress-fill { animation: none !important; transition: none !important; }
             .combat-stage.combat-boss::before,
-            .combat-hero-strike, .combat-companion-strike,
+            .combat-hero-strike, .combat-companion-strike, .combat-enemy-arrive,
             .combat-enemy-hit, .combat-enemy-attack,
             .combat-enemy-death .combat-fighter,
             .combat-magic-effect::before, .combat-float,
@@ -252,7 +265,7 @@
         }
         @media (max-width: 640px) {
             .character-avatar { width: 88px; height: 88px; font-size: 40px; }
-            .character-avatar .class-sprite { width: 58px; height: 58px; }
+            .character-avatar .class-sprite { width: 62px; height: 62px; }
             #toast { left: 12px; right: 12px; bottom: calc(88px + env(safe-area-inset-bottom)); }
         }
     </style>
@@ -469,11 +482,11 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="hidden sm:flex flex-shrink-0 flex-col items-center justify-center border-l border-amber-400 pl-6 ml-2">
+                            <div class="flex flex-shrink-0 flex-col items-center justify-center order-first sm:order-none border-0 sm:border-l border-amber-400 pl-0 sm:pl-6 ml-0 sm:ml-2 mb-2 sm:mb-0">
                                 <div id="hero-emoji"
-                                     class="w-24 h-24 flex items-center justify-center
+                                     class="w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center
                                             bg-zinc-800 rounded-2xl border-2 border-amber-700
-                                            text-6xl select-none overflow-hidden">🛡️</div>
+                                            text-6xl select-none">🛡️</div>
                             </div>
                         </div>
                     </div>
@@ -859,6 +872,8 @@ function updateUI() {
     document.getElementById('hero-name').textContent     = (p.heroName || 'HERO').toUpperCase();
     document.getElementById('hero-name-big').textContent = (p.heroName || 'HERO').toUpperCase();
 
+    document.getElementById('avatar').dataset.class = p.class || 'Warrior';
+    document.getElementById('hero-emoji').dataset.class = p.class || 'Warrior';
     document.getElementById('avatar').innerHTML = classSpriteMarkup(p.class, 'class-sprite');
     document.getElementById('hero-emoji').innerHTML = classSpriteMarkup(p.class, 'class-sprite w-full h-full p-2');
     document.getElementById('class-name').textContent     = (p.class || 'WARRIOR').toUpperCase();
@@ -908,7 +923,8 @@ const classSpriteIds = { Warrior: 'warrior', Mage: 'mage', Rogue: 'rogue' };
 
 function classSpriteMarkup(characterClass, className = 'class-sprite') {
     const symbol = classSpriteIds[characterClass] || classSpriteIds.Warrior;
-    return `<svg class="${className}" viewBox="0 0 32 32" role="img" aria-label="${characterClass || 'Warrior'} character"><use href="/characters.svg#${symbol}"></use></svg>`;
+    const classStyle = (classSpriteIds[characterClass] ? characterClass : 'Warrior').toLowerCase();
+    return `<svg class="${className} class-sprite-${classStyle}" viewBox="0 0 32 32" role="img" aria-label="${characterClass || 'Warrior'} character"><use href="/characters.svg#${symbol}"></use></svg>`;
 }
 
 function setCombatStageGlyph(actorId, glyph) {
@@ -921,6 +937,7 @@ function setCombatStageGlyph(actorId, glyph) {
 
 function renderCombatStage() {
     if (!player) return;
+    document.getElementById('combat-hero').dataset.class = player.class || 'Warrior';
     setCombatStageGlyph('combat-hero', player.class || 'Warrior');
     document.getElementById('combat-hero-name').textContent =
         (player.heroName || player.username || 'HERO').toUpperCase();
@@ -1065,7 +1082,9 @@ async function startCombat() {
             enemyMaxHp: state.enemyMaxHp,
             enemyHp: state.enemyHp,
             playerHp: state.playerHp,
-            isBoss: false
+            isBoss: Boolean(state.isBoss),
+            waveNumber: state.waveNumber || 0,
+            waveCount: state.waveCount || 0
         };
         document.getElementById('enemy-name').textContent   = state.enemyName;
         document.getElementById('enemy-level').textContent  = `LVL ${state.enemyLevel}`;
@@ -1100,11 +1119,15 @@ async function startDungeon(dungeonId) {
             enemyMaxHp: state.enemyMaxHp,
             enemyHp: state.enemyHp,
             playerHp: state.playerHp,
-            isBoss: true,
+            isBoss: Boolean(state.isBoss),
+            waveNumber: state.waveNumber || 0,
+            waveCount: state.waveCount || 0,
             chapterId: dungeonId
         };
         document.getElementById('enemy-name').textContent = state.enemyName;
-        document.getElementById('enemy-level').textContent = `BOSS LVL ${state.enemyLevel}`;
+        document.getElementById('enemy-level').textContent = state.isBoss
+            ? `BOSS LVL ${state.enemyLevel}`
+            : `WAVE ${state.waveNumber}/${state.waveCount} • LVL ${state.enemyLevel}`;
         document.getElementById('enemy-emoji').textContent = state.enemyEmoji || '👹';
         document.getElementById('enemy-hp-max').textContent = state.enemyMaxHp;
         updateCombatStageEnemy(state);
@@ -1128,10 +1151,24 @@ async function manualAttack() {
         const previousPlayerHp = combat.playerHp ?? state.playerHp;
         const enemyDamage = Math.max(0, previousEnemyHp - state.enemyHp);
         const playerDamage = Math.max(0, previousPlayerHp - state.playerHp);
+        const encounterChanged = (state.waveNumber || 0) !== (combat.waveNumber || 0) ||
+            Boolean(state.isBoss) !== Boolean(combat.isBoss);
+        combat.enemyMaxHp = state.enemyMaxHp;
         combat.enemyHp = state.enemyHp;
         combat.playerHp = state.playerHp;
+        combat.waveNumber = state.waveNumber || 0;
+        combat.waveCount = state.waveCount || 0;
+        combat.isBoss = Boolean(state.isBoss);
+        if (encounterChanged) {
+            document.getElementById('enemy-name').textContent = state.enemyName;
+            document.getElementById('enemy-level').textContent = state.isBoss
+                ? `BOSS LVL ${state.enemyLevel}`
+                : `WAVE ${state.waveNumber}/${state.waveCount} • LVL ${state.enemyLevel}`;
+            document.getElementById('enemy-emoji').textContent = state.enemyEmoji || '👹';
+            document.getElementById('enemy-hp-max').textContent = state.enemyMaxHp;
+        }
         updateCombatUI(state);
-        animateCombatAttack(enemyDamage, playerDamage, state);
+        animateCombatAttack(enemyDamage, playerDamage, state, encounterChanged);
 
         // CombatResult: Ongoing=0, Victory=1, Defeat=2, Fled=3
         if (state.result === 1 || state.result === 'Victory') {
@@ -1204,7 +1241,7 @@ function updateCombatUI(state) {
 
 const combatTemporaryClasses = [
     'combat-hero-strike', 'combat-companion-strike', 'combat-enemy-hit',
-    'combat-enemy-attack', 'combat-player-hit', 'combat-enemy-death',
+    'combat-enemy-attack', 'combat-enemy-arrive', 'combat-player-hit', 'combat-enemy-death',
     'combat-critical', 'combat-magic-effect'
 ];
 
@@ -1270,14 +1307,20 @@ function updateCombatStageEnemy(state) {
     if (!enemy || !name || !hp) return;
     setCombatStageGlyph('combat-enemy', state.enemyEmoji || '👹');
     name.textContent = (state.enemyName || 'NO ENEMY').toUpperCase();
-    stage?.classList.toggle('combat-boss', Boolean(activeCombat?.isBoss));
+    stage?.classList.toggle('combat-boss', Boolean(state.isBoss));
+    const status = document.getElementById('combat-stage-status');
+    if (status) {
+        status.textContent = state.waveCount > 0
+            ? state.isBoss ? 'FINAL BOSS' : `WAVE ${state.waveNumber} / ${state.waveCount}`
+            : state.isBoss ? 'BOSS ENCOUNTER' : 'ENEMY ENCOUNTER';
+    }
     const percent = state.enemyMaxHp > 0
         ? Math.max(0, Math.floor(state.enemyHp / state.enemyMaxHp * 100))
         : 0;
     hp.style.width = percent + '%';
 }
 
-function animateCombatAttack(damage, playerDamage, state) {
+function animateCombatAttack(damage, playerDamage, state, encounterChanged = false) {
     const hero = document.getElementById('combat-hero');
     const companion = document.getElementById('combat-companion');
     const companionSprite = companion?.querySelector('.combat-fighter');
@@ -1295,24 +1338,25 @@ function animateCombatAttack(damage, playerDamage, state) {
     if (companionSprite?.classList.contains('combat-float')) {
         playCombatAnimation(companion, 'combat-companion-strike', 640);
     }
-    if (damage > 0) playCombatAnimation(enemy, 'combat-enemy-hit', enemyHitDuration);
+    if (encounterChanged) playCombatAnimation(enemy, 'combat-enemy-arrive', 600);
+    else if (damage > 0) playCombatAnimation(enemy, 'combat-enemy-hit', enemyHitDuration);
     if (playerDamage > 0) playCombatAnimation(hero, 'combat-player-hit', 520);
-    if (critical) playCombatAnimation(enemy, 'combat-critical', 720);
-    if (magic) playCombatAnimation(enemy, 'combat-magic-effect', 760);
+    if (!encounterChanged && critical) playCombatAnimation(enemy, 'combat-critical', 720);
+    if (!encounterChanged && magic) playCombatAnimation(enemy, 'combat-magic-effect', 760);
 
-    if (status) status.textContent = damage > 0
-        ? `${damage} damage • ${state.enemyHp}/${state.enemyMaxHp} HP`
-        : 'The battle continues';
+    if (status) status.textContent = encounterChanged
+        ? state.isBoss ? 'FINAL BOSS' : `WAVE ${state.waveNumber} / ${state.waveCount}`
+        : damage > 0 ? `${damage} damage • ${state.enemyHp}/${state.enemyMaxHp} HP` : 'The battle continues';
 
-    showFloatingDamage(damage, critical, 'combat-enemy');
+    if (!encounterChanged) showFloatingDamage(damage, critical, 'combat-enemy');
     if (playerDamage > 0) showFloatingDamage(playerDamage, false, 'combat-hero', true);
-    if (damage > 0) createImpactParticles(critical ? 9 : 5, 'combat-enemy');
+    if (!encounterChanged && damage > 0) createImpactParticles(critical ? 9 : 5, 'combat-enemy');
 
     if (victory) {
         const deathDelay = damage > 0 ? enemyHitDuration : 0;
         const deathDuration = activeCombat?.isBoss ? 1180 : 1000;
         playCombatAnimation(enemy, 'combat-enemy-death', deathDuration, deathDelay);
-    } else if (playerDamage > 0) {
+    } else if (!encounterChanged && playerDamage > 0) {
         const enemyAttackDuration = activeCombat?.isBoss ? 740 : 560;
         playCombatAnimation(enemy, 'combat-enemy-attack', enemyAttackDuration, damage > 0 ? enemyHitDuration : 0);
     }
@@ -1525,6 +1569,7 @@ function renderProgression() {
                         <div class="text-[9px] text-red-300">${dungeon.bossName} • ${dungeon.bossHp} HP • ${dungeon.bossAttack} ATK</div>
                         <div class="text-[9px] text-amber-300 mt-1">Recommended Lv ${dungeon.recommendedLevelRange} • ${dungeon.difficultyDescription}</div>
                         <div class="text-[9px] text-zinc-400">Unlocks ${dungeon.companionName} • Victories: ${dungeon.victories}</div>
+                        ${dungeon.waveCount ? `<div class="text-[9px] text-purple-300 mt-1">${dungeon.waveCount} enemy waves before the boss</div>` : ''}
                         <div class="text-[9px] ${dungeon.unlocked ? 'text-emerald-300' : 'text-amber-300'} mt-1">${dungeon.unlocked ? 'READY TO ENTER' : progressionData.level < dungeon.requiredLevel ? `Requires level ${dungeon.requiredLevel}` : 'Defeat the previous boss first'}</div>
                     </div>
                 </div>

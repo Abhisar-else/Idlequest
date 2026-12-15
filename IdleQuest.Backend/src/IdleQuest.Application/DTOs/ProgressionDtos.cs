@@ -29,7 +29,8 @@ public sealed record DungeonDto(
     string CompanionId,
     string CompanionName,
     int Victories,
-    bool Unlocked);
+    bool Unlocked,
+    int WaveCount = 0);
 
 public sealed record ProgressionStateDto(
     IReadOnlyList<MaterialDto> Materials,

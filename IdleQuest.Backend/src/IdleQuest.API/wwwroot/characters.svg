@@ -1,33 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <title>IdleQuest character class sprites</title>
   <symbol id="warrior" viewBox="0 0 32 32">
-    <path fill="#5b2c19" d="M8 5h16v5h3v8h-3v4h-3v3h-2v7H13v-7h-2v-3H8v-4H5v-8h3z"/>
-    <path fill="#edbd87" d="M10 8h12v3h2v8h-3v4H11v-4H8v-8h2z"/>
-    <path fill="#f2d3a4" d="M11 10h4v2h-4zm7 0h4v2h-4z"/>
-    <path fill="#29334a" d="M6 6h5v4H8v5H5V9zm15 0h5v3h3v6h-3v-5h-5z"/>
-    <path fill="#d8e0e8" d="M7 14h5v3H8v4h4v3h3v7h-4v-5H8v-3H6v-6h1zm13 0h5v6h-2v4h-3v3h-3v-7h3v-3h2v-2h-2z"/>
-    <path fill="#54708b" d="M8 16h3v4H8zm13 0h3v4h-3zM13 24h6v4h-6z"/>
-    <path fill="#3d4f66" d="M12 17h8v3h-8zm-1 8h3v5h-3zm7 0h3v5h-3z"/>
-    <path fill="#efd07b" d="M15 14h2v2h-2zM12 21h8v2h-8z"/>
-    <path fill="#4b5563" d="M2 12h2v15H2zm1-2h2v2H3zm0 15h3v2H3z"/>
+    <g stroke="#101827" stroke-linejoin="miter">
+      <path fill="#6e3426" stroke-width="2" d="M10 9h12v4h3v9h-3v4h-3v4h-8v-4H8v-5H6v-8h4z"/>
+      <path fill="#35465e" stroke-width="1.5" d="M11 19h10v8h-2v4h-7v-4h-2zm-5-4h5v7H8v3H5v-8h1zm15 0h5v8h-3v3h-3z"/>
+      <path fill="#8299af" stroke-width="1" d="M12 20h8v5h-2v3h-4v-3h-2z"/>
+      <path fill="#d5dce1" stroke-width="1" d="M13 20h2v3h-2zm5 0h2v3h-2z"/>
+      <path fill="#202b3d" stroke-width="1.5" d="M11 27h4v4h-5v-2h1zm6 0h4v2h1v2h-5z"/>
+      <path fill="#f0c99b" stroke-width="1" d="M12 9h8v7h-2v3h-5v-3h-2v-5h1z"/>
+      <path fill="#7a3e27" stroke-width="1" d="M12 8h8v3h-2v2h-2v-2h-4z"/>
+      <path fill="#d2a45d" stroke-width="1" d="M10 5h12v2h2v4h-3V9H11v2H8V8h2z"/>
+      <path fill="#f5db8e" stroke-width="1" d="M14 4h4v2h-4zM10 8h2v2h-2zm10 0h2v2h-2z"/>
+      <path fill="#253248" stroke-width="1" d="M13 14h2v1h-2zm5 0h2v1h-2z"/>
+      <path fill="#e4edf2" stroke-width="1" d="M27 11h2v2h2v2h-2v10h-2V15h-2v-2h2z"/>
+      <path fill="#d6a64e" stroke-width="1" d="M26 17h4v2h-4zm1 8h2v4h-2z"/>
+      <path fill="#dcbf75" stroke-width="1" d="M14 17h4v2h-4z"/>
+    </g>
   </symbol>
   <symbol id="mage" viewBox="0 0 32 32">
-    <path fill="#27205c" d="M13 2h6v3h4v3h3v5h2v3h-5v-3H9v3H4v-3h2V8h3V5h4z"/>
-    <path fill="#f1c89d" d="M11 10h10v3h2v6h-3v4h-8v-4H9v-6h2z"/>
-    <path fill="#7c4c2d" d="M10 13h4v2h-4zm8 0h4v2h-4z"/>
-    <path fill="#432363" d="M12 22h8v3h4v5h-3v2H11v-2H8v-5h4z"/>
-    <path fill="#65429a" d="M13 24h6v3h-6zm-2 4h3v4h-3zm7 0h3v4h-3z"/>
-    <path fill="#c9b5ff" d="M15 17h2v2h-2zm-2 5h6v2h-6z"/>
-    <path fill="#54d7e8" d="M27 8h2v3h2v2h-2v3h-2v-3h-2v-2h2z"/>
-    <path fill="#d7fbff" d="M28 9h1v2h1v1h-1v2h-1v-2h-1v-1h1z"/>
+    <g stroke="#17152d" stroke-linejoin="miter">
+      <path fill="#2f245d" stroke-width="2" d="M11 9h10v4h3v8h-2v5h-3v5h-7v-5H9v-5H7v-7h3v-3h1z"/>
+      <path fill="#514084" stroke-width="1.5" d="M10 19h12v6h-2v5h-8v-5h-2z"/>
+      <path fill="#9b82d0" stroke-width="1" d="M12 22h8v2h-2v5h-4v-5h-2z"/>
+      <path fill="#342654" stroke-width="1.5" d="M11 27h4v4h-6v-2h2zm6 0h4v2h2v2h-6z"/>
+      <path fill="#f0c99f" stroke-width="1" d="M12 10h8v6h-2v3h-5v-3h-2v-5h1z"/>
+      <path fill="#49352d" stroke-width="1" d="M12 9h8v3h-2v1h-2v-1h-4z"/>
+      <path fill="#231c4b" stroke-width="2" d="M13 3h6v2h4v3h3v5h3v2h-7v-2H9v2H3v-2h3V9h3V6h4z"/>
+      <path fill="#7155a7" stroke-width="1" d="M14 5h4v2h4v3h3v3h-4v-2H8v2H5v-1h3v-3h3V7h3z"/>
+      <path fill="#d9c4ff" stroke-width="1" d="M15 2h2v3h-2zM13 15h2v1h-2zm5 0h2v1h-2z"/>
+      <path fill="#6e4b88" stroke-width="1" d="M14 18h4v2h-4z"/>
+      <path fill="#684727" stroke-width="1" d="M5 15h2v13H5zm-2 2h2v2H3z"/>
+      <path fill="#50d8ee" stroke-width="1" d="M4 8h2v2h2v2H6v2H4v-2H2v-2h2z"/>
+      <path fill="#e0fbff" stroke-width="1" d="M4 9h1v2h1v1H5v1H4v-1H3v-1h1z"/>
+      <path fill="#f1d57d" stroke-width="1" d="M15 22h2v2h-2z"/>
+    </g>
   </symbol>
   <symbol id="rogue" viewBox="0 0 32 32">
-    <path fill="#122a32" d="M7 6h18v5h3v10h-4v5h-3v6H11v-6H8v-5H4V11h3z"/>
-    <path fill="#d5a77e" d="M11 9h10v3h2v7h-3v4h-8v-4H9v-7h2z"/>
-    <path fill="#1c3d45" d="M9 8h14v4h3v6h-5v-3h-2v-2h-4v3h-5v-4H8v-3h1z"/>
-    <path fill="#f5d9b6" d="M12 13h3v2h-3zm6 0h3v2h-3z"/>
-    <path fill="#17212d" d="M13 18h6v2h-6zm-2 6h10v3h-2v3h-6v-3h-2z"/>
-    <path fill="#39727a" d="M13 23h6v3h-6zm-2 4h3v5h-3zm7 0h3v5h-3z"/>
-    <path fill="#5de0cf" d="M10 16h3v1h-3zm9 0h3v1h-3z"/>
-    <path fill="#a9e5df" d="M26 12h2v12h-2zM24 14h2v2h-2z"/>
+    <g stroke="#111d28" stroke-linejoin="miter">
+      <path fill="#15333b" stroke-width="2" d="M10 8h12v4h3v9h-2v5h-3v5h-8v-5H9v-5H6v-9h4z"/>
+      <path fill="#24535c" stroke-width="1.5" d="M11 19h10v7h-2v4h-6v-4h-2z"/>
+      <path fill="#2d7075" stroke-width="1" d="M12 20h8v3h-3v4h-2v-4h-3z"/>
+      <path fill="#17242f" stroke-width="1.5" d="M11 27h4v4H9v-2h2zm6 0h4v2h2v2h-6z"/>
+      <path fill="#d5aa83" stroke-width="1" d="M12 10h8v6h-2v4h-5v-4h-2v-5h1z"/>
+      <path fill="#152933" stroke-width="2" d="M10 8h12v4h3v5h-4v-3h-2v-2h-5v3h-5v-4h1z"/>
+      <path fill="#28606a" stroke-width="1" d="M11 9h10v2h2v3h-3v-2h-7v2H9v-3h2z"/>
+      <path fill="#eff6e7" stroke-width="1" d="M12 14h2v1h-2zm6 0h2v1h-2z"/>
+      <path fill="#0f202b" stroke-width="1" d="M13 17h6v2h-6z"/>
+      <path fill="#43d3c4" stroke-width="1" d="M10 16h3v2h-3zm9 0h3v2h-3z"/>
+      <path fill="#ced8db" stroke-width="1" d="M4 13h2v11H4zm-2-2h2v2H2zm2 11h3v2H4z"/>
+      <path fill="#d4e1df" stroke-width="1" d="M26 12h2v11h-2zm-2-2h2v2h-2zm2 11h3v2h-3z"/>
+      <path fill="#e8c56e" stroke-width="1" d="M14 21h4v2h-4z"/>
+    </g>
   </symbol>
 </svg>

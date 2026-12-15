@@ -15,6 +15,10 @@ public class CombatSession
     public int EnemyMaxHp { get; set; }
     public int EnemyAttack { get; set; }
     public int ZoneId { get; set; }
+    public string? DungeonId { get; set; }
+    public int WaveNumber { get; set; }
+    public int WaveCount { get; set; }
+    public bool IsBoss { get; set; }
     public CombatResult Result { get; set; } = CombatResult.Ongoing;
     public List<CombatLogLine> Log { get; set; } = new();
 }
