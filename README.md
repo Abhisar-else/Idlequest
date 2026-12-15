@@ -126,6 +126,13 @@ Base URL example: `http://localhost:5098/api` (adjust to your run output).
 | POST | `/inventory/{itemId}/sell` | Bearer |
 | POST | `/inventory/fusion/preview` | Bearer; body `{ "itemIds": [...] }` |
 | POST | `/inventory/fusion` | Bearer; body `{ "itemIds": [...] }` |
+| GET | `/progression` | Bearer |
+| POST | `/progression/craft` | Bearer; body `{ "recipeId": "..." }` |
+| POST | `/progression/upgrade` | Bearer; body `{ "itemId": "..." }` |
+| POST | `/progression/salvage` | Bearer; body `{ "itemId": "..." }` |
+| POST | `/progression/companions/feed` | Bearer; body `{ "companionId": "...", "materialId": "...", "quantity": 1 }` |
+| POST | `/progression/companions/active` | Bearer; body `{ "companionId": "...", "active": true }` |
+| POST | `/combat/dungeon/{dungeonId}` | Bearer |
 | GET | `/quests/available` | Bearer |
 | POST | `/quests/{id}/accept` | Bearer |
 | POST | `/quests/{id}/complete` | Bearer |

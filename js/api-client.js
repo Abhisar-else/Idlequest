@@ -57,6 +57,32 @@
         fuseWeapons: function (itemIds) {
             return requestWithToken(API_BASE_URL + '/inventory/fusion', 'POST', { itemIds: itemIds });
         },
+        getProgression: function () { return requestWithToken(API_BASE_URL + '/progression'); },
+        craftRecipe: function (recipeId) {
+            return requestWithToken(API_BASE_URL + '/progression/craft', 'POST', { recipeId: recipeId });
+        },
+        upgradeItem: function (itemId) {
+            return requestWithToken(API_BASE_URL + '/progression/upgrade', 'POST', { itemId: itemId });
+        },
+        salvageItem: function (itemId) {
+            return requestWithToken(API_BASE_URL + '/progression/salvage', 'POST', { itemId: itemId });
+        },
+        feedCompanion: function (companionId, materialId, quantity) {
+            return requestWithToken(API_BASE_URL + '/progression/companions/feed', 'POST', {
+                companionId: companionId,
+                materialId: materialId,
+                quantity: quantity
+            });
+        },
+        setCompanionActive: function (companionId, active) {
+            return requestWithToken(API_BASE_URL + '/progression/companions/active', 'POST', {
+                companionId: companionId,
+                active: active
+            });
+        },
+        startDungeon: function (dungeonId) {
+            return requestWithToken(API_BASE_URL + '/combat/dungeon/' + dungeonId, 'POST');
+        },
         questsAvailable: function () { return requestWithToken(API_BASE_URL + '/quests/available'); }
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,6 +4,7 @@ using IdleQuest.Application.Interfaces.Services;
 using IdleQuest.Domain;
 using IdleQuest.Domain.Aggregates;
 using IdleQuest.Domain.Enums;
+using IdleQuest.Domain.Progression;
 using IdleQuest.Domain.Supporting;
 
 namespace IdleQuest.Application.Services;
@@ -117,6 +118,64 @@ public sealed class CombatService : ICombatService
         return Map(session, player);
     }
 
+    public async Task<CombatStateDto> StartDungeonAsync(
+        Guid playerId, string dungeonId, CancellationToken ct = default)
+    {
+        var player = await _players.GetByIdAsync(playerId, ct)
+                     ?? throw new DomainException("Player not found.");
+        var dungeon = ProgressionCatalog.FindDungeon(dungeonId)
+                      ?? throw new DomainException("Unknown dungeon.");
+        if (player.Level < dungeon.RequiredLevel)
+            throw new DomainException($"Reach level {dungeon.RequiredLevel} to enter this dungeon.");
+
+        if (player.CurrentHp <= 0)
+        {
+            player.CurrentHp = Math.Max(1, player.EffectiveStats().MaxHp / 2);
+            await _players.UpdateAsync(player, ct);
+        }
+
+        var existing = await _sessions.GetActiveForPlayerAsync(playerId, ct);
+        if (existing is not null)
+        {
+            existing.Result = CombatResult.Fled;
+            await _sessions.UpdateAsync(existing, ct);
+        }
+
+        var session = new CombatSession
+        {
+            Id = Guid.NewGuid(),
+            PlayerId = playerId,
+            EnemyEntityId = ProgressionCatalog.GetBossId(dungeon.Id),
+            EnemyName = dungeon.BossName,
+            EnemyEmoji = dungeon.BossEmoji,
+            EnemyLevel = dungeon.RequiredLevel,
+            EnemyHp = dungeon.BossHp,
+            EnemyMaxHp = dungeon.BossHp,
+            EnemyAttack = dungeon.BossAttack,
+            ZoneId = dungeon.ZoneId,
+            Result = CombatResult.Ongoing,
+            Log = new List<CombatLogLine>
+            {
+                new()
+                {
+                    At = DateTime.UtcNow,
+                    Message = $"Entered {dungeon.Name}. {dungeon.BossName} awaits!",
+                    Severity = "red"
+                }
+            }
+        };
+
+        await _sessions.AddAsync(session, ct);
+        await _hub.NotifyPlayerAsync(playerId, "CombatStarted", new
+        {
+            sessionId = session.Id,
+            enemyName = session.EnemyName,
+            enemyHp = session.EnemyHp,
+            isBoss = true
+        });
+        return Map(session, player);
+    }
+
     // ── AttackAsync ─────────────────────────────────────────────────────────
     public async Task<CombatStateDto> AttackAsync(Guid sessionId, Guid playerId, CancellationToken ct = default)
     {
@@ -152,14 +211,26 @@ public sealed class CombatService : ICombatService
             session.Result  = CombatResult.Victory;
             session.EnemyHp = 0;
 
-            var xp   = 60 + session.EnemyLevel * 12 + Rng.Next(40);
-            var gold = 18 + Rng.Next(45) + session.EnemyLevel * 2;
+            var dungeon = ProgressionCatalog.FindDungeonByEnemyId(session.EnemyEntityId);
+            var xp = dungeon?.XpReward ?? 60 + session.EnemyLevel * 12 + Rng.Next(40);
+            var gold = dungeon?.GoldReward ?? 18 + Rng.Next(45) + session.EnemyLevel * 2;
 
             player.GainExperience(xp);
             player.AddGold(gold);
             player.EnemiesSlain++;
 
-            var lootFound = await GrantRealLoot(player, ct);
+            string? lootFound = null;
+            string? materialFound = null;
+            if (dungeon is not null)
+            {
+                player.RecordBossVictory(dungeon);
+                materialFound = $"{dungeon.MaterialQuantity} {ProgressionCatalog.FindMaterial(dungeon.MaterialId)?.Name}";
+            }
+            else
+            {
+                lootFound = await GrantRealLoot(player, ct);
+                materialFound = GrantEnemyMaterial(player, session.EnemyName);
+            }
             await AdvanceKillQuests(player, ct);
 
             // FIX: also do a partial HP regen on victory so longer play
@@ -176,15 +247,18 @@ public sealed class CombatService : ICombatService
             {
                 xpGained   = xp,
                 goldGained = gold,
-                lootCount  = lootFound is null ? 0 : 1
+                lootCount  = lootFound is null ? 0 : 1,
+                boss = dungeon is not null,
+                companionUnlocked = dungeon?.CompanionId
             });
 
+            var rewards = $"Victory! +{xp} XP, +{gold} Gold";
+            if (lootFound is not null) rewards += $". Found {lootFound}";
+            if (materialFound is not null) rewards += $". Gathered {materialFound}";
             session.Log.Add(new CombatLogLine
             {
                 At       = DateTime.UtcNow,
-                Message  = lootFound is null
-                    ? $"Victory! +{xp} XP, +{gold} Gold"
-                    : $"Victory! +{xp} XP, +{gold} Gold. Found {lootFound}!",
+                Message  = rewards,
                 Severity = "emerald"
             });
         }
@@ -202,23 +276,32 @@ public sealed class CombatService : ICombatService
 
             if (player.CurrentHp <= 0)
             {
-                session.Result   = CombatResult.Defeat;
-                player.CurrentHp = 0;
-
-                // ── Death penalty: lose 5 % of current gold (not brutal,
-                // but enough to make death feel meaningful per idle RPG
-                // design principle of "setback without full wipe").
-                var penalty = (long)(player.Gold * 0.05);
-                player.Gold = Math.Max(0, player.Gold - penalty);
-
-                session.Log.Add(new CombatLogLine
+                if (player.TryPhoenixRevive())
                 {
-                    At       = DateTime.UtcNow,
-                    Message  = penalty > 0
-                                   ? $"Defeated! Lost {penalty} gold."
-                                   : "You were defeated...",
-                    Severity = "red"
-                });
+                    session.Log.Add(new CombatLogLine
+                    {
+                        At = DateTime.UtcNow,
+                        Message = "Ancient Phoenix revived you!",
+                        Severity = "purple"
+                    });
+                }
+                else
+                {
+                    session.Result = CombatResult.Defeat;
+                    player.CurrentHp = 0;
+
+                    var penalty = (long)(player.Gold * 0.05);
+                    player.Gold = Math.Max(0, player.Gold - penalty);
+
+                    session.Log.Add(new CombatLogLine
+                    {
+                        At = DateTime.UtcNow,
+                        Message = penalty > 0
+                            ? $"Defeated! Lost {penalty} gold."
+                            : "You were defeated...",
+                        Severity = "red"
+                    });
+                }
             }
 
             await _players.UpdateAsync(player, ct);
@@ -265,7 +348,11 @@ public sealed class CombatService : ICombatService
 
         var capped = Math.Min(8.0, offline.TotalHours);
         var xp     = (long)(capped * (12 + player.Level * 3));
-        var gold   = (long)(capped * (8  + player.Level * 2));
+        var goldMultiplier = player.GetCompanions()
+            .Where(companion => companion.Active && companion.Id == "shadow-raven")
+            .Select(companion => 1.10f + (companion.Level - 1) * 0.01f)
+            .FirstOrDefault(1f);
+        var gold = (long)(capped * (8 + player.Level * 2) * goldMultiplier);
 
         player.GainExperience(xp);
         player.AddGold(gold);
@@ -339,6 +426,17 @@ public sealed class CombatService : ICombatService
             Emoji  = template.Emoji
         });
         return template.Name;
+    }
+
+    private static string? GrantEnemyMaterial(Player player, string enemyName)
+    {
+        var materialId = ProgressionCatalog.MaterialForEnemy(enemyName);
+        if (materialId is null || Rng.NextDouble() > 0.65) return null;
+
+        var quantity = 1 + Rng.Next(3);
+        player.AddMaterial(materialId, quantity);
+        var material = ProgressionCatalog.FindMaterial(materialId);
+        return $"{quantity} {material?.Name ?? "materials"}";
     }
 
     private static bool IsRarityUnlocked(ItemRarity rarity, int level) => rarity switch

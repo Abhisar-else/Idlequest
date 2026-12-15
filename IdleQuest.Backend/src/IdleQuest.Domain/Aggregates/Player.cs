@@ -1,5 +1,6 @@
 using IdleQuest.Domain.Enums;
 using IdleQuest.Domain.Events;
+using IdleQuest.Domain.Progression;
 using IdleQuest.Domain.Supporting;
 using IdleQuest.Domain.ValueObjects;
 
@@ -117,7 +118,24 @@ public class Player
             };
         }
 
-        return BaseStats.Add(eq);
+        var companionAttackMultiplier = 1f;
+        var companionDefenseMultiplier = 1f;
+        var companionCritMultiplier = 1f;
+        foreach (var companion in GetCompanions().Where(companion => companion.Active))
+        {
+            var levelBonus = 1f + (companion.Level - 1) * 0.01f;
+            companionAttackMultiplier += companion.Id == "forest-wolf" ? 0.08f * levelBonus : 0;
+            companionDefenseMultiplier += companion.Id == "guardian-angel" ? 0.10f * levelBonus : 0;
+            companionCritMultiplier += companion.Id == "baby-drake" ? 0.12f * levelBonus : 0;
+        }
+
+        var baseWithEquipment = BaseStats.Add(eq);
+        return baseWithEquipment with
+        {
+            Attack = (int)Math.Round(baseWithEquipment.Attack * companionAttackMultiplier),
+            Defense = (int)Math.Round(baseWithEquipment.Defense * companionDefenseMultiplier),
+            CritMultiplier = baseWithEquipment.CritMultiplier * companionCritMultiplier
+        };
     }
 
     public void Rename(string name)
@@ -168,6 +186,211 @@ public class Player
 
     public void AddGold(long g) => Gold = Math.Max(0, Gold + g);
 
+    public int MaterialQuantity(string materialId) =>
+        Skills.FirstOrDefault(entry => entry.Id == $"material:{materialId}")?.Rank ?? 0;
+
+    public void AddMaterial(string materialId, int quantity)
+    {
+        if (ProgressionCatalog.FindMaterial(materialId) is null)
+            throw new DomainException("Unknown material.");
+        if (quantity <= 0) throw new DomainException("Material quantity must be positive.");
+
+        var entry = Skills.FirstOrDefault(item => item.Id == $"material:{materialId}");
+        if (entry is null)
+            Skills.Add(new SkillEntry { Id = $"material:{materialId}", Rank = quantity });
+        else
+            entry.Rank += quantity;
+    }
+
+    public void ConsumeMaterial(string materialId, int quantity)
+    {
+        var available = MaterialQuantity(materialId);
+        if (available < quantity)
+            throw new DomainException($"Not enough {ProgressionCatalog.FindMaterial(materialId)?.Name ?? "materials"}.");
+
+        var entry = Skills.First(entry => entry.Id == $"material:{materialId}");
+        entry.Rank -= quantity;
+        if (entry.Rank == 0) Skills.Remove(entry);
+    }
+
+    public IReadOnlyList<CompanionState> GetCompanions()
+    {
+        var activeIds = Skills.Where(entry => entry.Id.StartsWith("active-companion:", StringComparison.Ordinal))
+            .Select(entry => entry.Id["active-companion:".Length..])
+            .ToHashSet(StringComparer.Ordinal);
+
+        return ProgressionCatalog.Companions.Select(companion =>
+        {
+            var unlocked = Skills.Any(entry => entry.Id == $"companion:{companion.Id}");
+            var level = Skills.FirstOrDefault(entry => entry.Id == $"companion:{companion.Id}")?.Rank ?? 0;
+            var xp = Skills.FirstOrDefault(entry => entry.Id == $"companion-xp:{companion.Id}")?.Rank ?? 0;
+            return new CompanionState(
+                companion.Id,
+                companion.Name,
+                companion.Emoji,
+                level,
+                xp,
+                CompanionXpToNext(level),
+                unlocked,
+                activeIds.Contains(companion.Id),
+                companion.Ability);
+        }).ToList();
+    }
+
+    public void UnlockCompanion(string companionId)
+    {
+        if (ProgressionCatalog.FindCompanion(companionId) is null)
+            throw new DomainException("Unknown companion.");
+        if (Skills.Any(entry => entry.Id == $"companion:{companionId}")) return;
+
+        Skills.Add(new SkillEntry { Id = $"companion:{companionId}", Rank = 1 });
+        Skills.Add(new SkillEntry { Id = $"companion-xp:{companionId}", Rank = 0 });
+    }
+
+    public void FeedCompanion(string companionId, string materialId, int quantity)
+    {
+        if (quantity <= 0) throw new DomainException("Feed quantity must be positive.");
+        if (!Skills.Any(entry => entry.Id == $"companion:{companionId}"))
+            throw new DomainException("Companion is not unlocked.");
+        ConsumeMaterial(materialId, quantity);
+
+        var xpEntry = Skills.First(entry => entry.Id == $"companion-xp:{companionId}");
+        var levelEntry = Skills.First(entry => entry.Id == $"companion:{companionId}");
+        xpEntry.Rank += quantity * 25;
+        while (xpEntry.Rank >= CompanionXpToNext(levelEntry.Rank))
+        {
+            xpEntry.Rank -= CompanionXpToNext(levelEntry.Rank);
+            levelEntry.Rank++;
+        }
+    }
+
+    public void SetCompanionActive(string companionId, bool active)
+    {
+        if (!Skills.Any(entry => entry.Id == $"companion:{companionId}"))
+            throw new DomainException("Companion is not unlocked.");
+
+        var id = $"active-companion:{companionId}";
+        var existing = Skills.FirstOrDefault(entry => entry.Id == id);
+        if (!active)
+        {
+            if (existing is not null) Skills.Remove(existing);
+            return;
+        }
+
+        if (existing is not null) return;
+        var activeCount = Skills.Count(entry => entry.Id.StartsWith("active-companion:", StringComparison.Ordinal));
+        var maxActive = Level >= 20 ? 2 : 1;
+        if (activeCount >= maxActive)
+            throw new DomainException($"You can activate up to {maxActive} companion(s).");
+        Skills.Add(new SkillEntry { Id = id, Rank = 1 });
+    }
+
+    public int BossVictoryCount(string dungeonId) =>
+        Skills.FirstOrDefault(entry => entry.Id == $"boss:{dungeonId}")?.Rank ?? 0;
+
+    public void RecordBossVictory(DungeonDefinition dungeon)
+    {
+        var entry = Skills.FirstOrDefault(item => item.Id == $"boss:{dungeon.Id}");
+        if (entry is null)
+            Skills.Add(new SkillEntry { Id = $"boss:{dungeon.Id}", Rank = 1 });
+        else
+            entry.Rank++;
+        UnlockCompanion(dungeon.CompanionId);
+        AddMaterial(dungeon.MaterialId, dungeon.MaterialQuantity);
+    }
+
+    public bool TryPhoenixRevive()
+    {
+        if (!Skills.Any(entry => entry.Id == "active-companion:ancient-phoenix")) return false;
+
+        var cooldown = Skills.FirstOrDefault(entry => entry.Id.StartsWith("phoenix-cooldown:", StringComparison.Ordinal));
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        if (cooldown is not null &&
+            long.TryParse(cooldown.Id["phoenix-cooldown:".Length..], out var readyAt) &&
+            readyAt > now)
+            return false;
+
+        if (cooldown is not null) Skills.Remove(cooldown);
+        Skills.Add(new SkillEntry
+        {
+            Id = $"phoenix-cooldown:{now + 1800}",
+            Rank = 1
+        });
+        CurrentHp = Math.Max(1, EffectiveStats().MaxHp / 3);
+        return true;
+    }
+
+    public void Craft(CraftRecipe recipe)
+    {
+        foreach (var requirement in recipe.Materials)
+            if (MaterialQuantity(requirement.Key) < requirement.Value)
+                throw new DomainException($"Not enough {ProgressionCatalog.FindMaterial(requirement.Key)?.Name ?? "materials"}.");
+        if (Gold < recipe.GoldCost)
+            throw new DomainException($"You need {recipe.GoldCost} gold.");
+
+        foreach (var requirement in recipe.Materials)
+            ConsumeMaterial(requirement.Key, requirement.Value);
+        Gold -= recipe.GoldCost;
+        Inventory.Add(new InventoryEntry
+        {
+            Id = Guid.NewGuid(),
+            Name = recipe.Name,
+            Slot = recipe.Slot,
+            Rarity = recipe.Rarity,
+            Bonus = recipe.Bonus,
+            Emoji = recipe.Emoji
+        });
+        ItemsFound++;
+    }
+
+    public void UpgradeItem(Guid itemId)
+    {
+        var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");
+        if (item.Slot is not (ItemSlot.Weapon or ItemSlot.Armor))
+            throw new DomainException("Only weapons and armor can be upgraded.");
+
+        var level = Math.Max(1, item.Bonus / 10);
+        var cost = 100L * level;
+        if (Gold < cost) throw new DomainException($"You need {cost} gold.");
+        Gold -= cost;
+        item.Bonus += Math.Max(1, (int)Math.Ceiling(item.Bonus * 0.10f));
+    }
+
+    public IReadOnlyDictionary<string, int> SalvageItem(Guid itemId)
+    {
+        var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");
+        if (item.Id == Equipment.WeaponId || item.Id == Equipment.ArmorId)
+            throw new DomainException("Unequip the item before salvaging it.");
+        if (item.Slot is not (ItemSlot.Weapon or ItemSlot.Armor))
+            throw new DomainException("Only weapons and armor can be salvaged.");
+
+        var materialId = item.Rarity switch
+        {
+            ItemRarity.Common or ItemRarity.Uncommon => "iron-ore",
+            ItemRarity.Rare => "troll-hide",
+            ItemRarity.Epic => "shadow-essence",
+            ItemRarity.Legendary => "ancient-core",
+            ItemRarity.Mythic or ItemRarity.Divine => "dragon-scale",
+            _ => "iron-ore"
+        };
+        var quantity = item.Rarity switch
+        {
+            ItemRarity.Common => 1,
+            ItemRarity.Uncommon => 2,
+            ItemRarity.Rare => 3,
+            ItemRarity.Epic => 4,
+            ItemRarity.Legendary => 6,
+            ItemRarity.Mythic => 8,
+            ItemRarity.Divine => 10,
+            _ => 1
+        };
+        Inventory.RemoveAll(entry => entry.Id == itemId);
+        AddMaterial(materialId, quantity);
+        return new Dictionary<string, int> { [materialId] = quantity };
+    }
+
+    private static int CompanionXpToNext(int level) => 100 + level * 50;
+
     public void Prestige()
     {
         if (Level < 50) throw new DomainException("Reach level 50 to prestige.");
@@ -216,6 +439,10 @@ public class Player
         var recipe = GetFusionRecipe(sourceRarity);
         if (selected.Count != recipe.RequiredCount)
             throw new DomainException($"Fusing {sourceRarity} weapons requires {recipe.RequiredCount} weapons.");
+        foreach (var requirement in recipe.Materials)
+            if (MaterialQuantity(requirement.Key) < requirement.Value)
+                throw new DomainException(
+                    $"Not enough {ProgressionCatalog.FindMaterial(requirement.Key)?.Name ?? "materials"}.");
 
         var highestBonus = selected.Max(item => item.Bonus);
         var bonusMultiplier = recipe.RequiredCount == 3 ? 1.25f : 1.5f;
@@ -234,6 +461,8 @@ public class Player
         if (Gold < plan.GoldCost)
             throw new DomainException($"You need {plan.GoldCost} gold to fuse these weapons.");
 
+        foreach (var requirement in plan.Materials)
+            ConsumeMaterial(requirement.Key, requirement.Value);
         foreach (var item in selected)
             Inventory.RemoveAll(i => i.Id == item.Id);
 
@@ -275,12 +504,18 @@ public class Player
     private static WeaponFusionPlan GetFusionRecipe(ItemRarity rarity) =>
         rarity switch
         {
-            ItemRarity.Common => new(ItemRarity.Uncommon, "Uncommon Weapon", "⚔️", 0, 50, 3),
-            ItemRarity.Uncommon => new(ItemRarity.Rare, "Rare Weapon", "⚔️", 0, 100, 3),
-            ItemRarity.Rare => new(ItemRarity.Epic, "Epic Weapon", "⚔️", 0, 250, 3),
-            ItemRarity.Epic => new(ItemRarity.Legendary, "Legendary Weapon", "⚔️", 0, 600, 2),
-            ItemRarity.Legendary => new(ItemRarity.Mythic, "Mythic Weapon", "⚔️", 0, 1200, 2),
-            ItemRarity.Mythic => new(ItemRarity.Divine, "Divine Weapon", "⚔️", 0, 2500, 2),
+            ItemRarity.Common => new(ItemRarity.Uncommon, "Uncommon Weapon", "⚔️", 0, 50, 3,
+                new Dictionary<string, int>()),
+            ItemRarity.Uncommon => new(ItemRarity.Rare, "Rare Weapon", "⚔️", 0, 100, 3,
+                new Dictionary<string, int>()),
+            ItemRarity.Rare => new(ItemRarity.Epic, "Epic Weapon", "⚔️", 0, 250, 3,
+                new Dictionary<string, int>()),
+            ItemRarity.Epic => new(ItemRarity.Legendary, "Legendary Weapon", "⚔️", 0, 600, 2,
+                new Dictionary<string, int> { ["ancient-core"] = 2 }),
+            ItemRarity.Legendary => new(ItemRarity.Mythic, "Mythic Weapon", "⚔️", 0, 1200, 2,
+                new Dictionary<string, int> { ["ancient-core"] = 1 }),
+            ItemRarity.Mythic => new(ItemRarity.Divine, "Divine Weapon", "⚔️", 0, 2500, 2,
+                new Dictionary<string, int> { ["dragon-scale"] = 5 }),
             _ => throw new DomainException($"{rarity} weapons cannot be fused further.")
         };
 

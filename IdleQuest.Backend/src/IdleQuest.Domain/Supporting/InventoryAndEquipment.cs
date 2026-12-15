@@ -44,4 +44,44 @@ public sealed record WeaponFusionPlan(
     string Emoji,
     int ResultBonus,
     long GoldCost,
-    int RequiredCount);
+    int RequiredCount,
+    IReadOnlyDictionary<string, int> Materials);
+
+public sealed record MaterialEntry(string Id, string Name, string Emoji, int Quantity);
+
+public sealed record CompanionState(
+    string Id,
+    string Name,
+    string Emoji,
+    int Level,
+    int Experience,
+    int ExperienceToNext,
+    bool Unlocked,
+    bool Active,
+    string Ability);
+
+public sealed record CraftRecipe(
+    string Id,
+    string Name,
+    string Emoji,
+    ItemSlot Slot,
+    ItemRarity Rarity,
+    int Bonus,
+    long GoldCost,
+    IReadOnlyDictionary<string, int> Materials);
+
+public sealed record DungeonDefinition(
+    string Id,
+    string Name,
+    string Emoji,
+    int RequiredLevel,
+    int ZoneId,
+    string BossName,
+    string BossEmoji,
+    int BossHp,
+    int BossAttack,
+    long XpReward,
+    long GoldReward,
+    string CompanionId,
+    string MaterialId,
+    int MaterialQuantity);

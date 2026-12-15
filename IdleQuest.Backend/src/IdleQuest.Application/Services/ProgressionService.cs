@@ -1,0 +1,140 @@
+using IdleQuest.Application.DTOs;
+using IdleQuest.Application.Interfaces.Repositories;
+using IdleQuest.Application.Interfaces.Services;
+using IdleQuest.Domain;
+using IdleQuest.Domain.Aggregates;
+using IdleQuest.Domain.Progression;
+
+namespace IdleQuest.Application.Services;
+
+public sealed class ProgressionService : IProgressionService
+{
+    private readonly IPlayerRepository _players;
+    private readonly ICacheService _cache;
+
+    public ProgressionService(IPlayerRepository players, ICacheService cache)
+    {
+        _players = players;
+        _cache = cache;
+    }
+
+    public async Task<ProgressionStateDto?> GetStateAsync(
+        Guid playerId, CancellationToken ct = default)
+    {
+        var player = await _players.GetByIdAsync(playerId, ct);
+        return player is null ? null : Map(player);
+    }
+
+    public async Task<ProgressionActionResultDto?> CraftAsync(
+        Guid playerId, string recipeId, CancellationToken ct = default)
+    {
+        var recipe = ProgressionCatalog.FindRecipe(recipeId)
+                     ?? throw new DomainException("Unknown crafting recipe.");
+        var player = await _players.GetByIdAsync(playerId, ct)
+                     ?? throw new DomainException("Player not found.");
+        player.Craft(recipe);
+        return await PersistAndMap(player, $"{recipe.Name} crafted.", ct);
+    }
+
+    public async Task<ProgressionActionResultDto?> UpgradeAsync(
+        Guid playerId, Guid itemId, CancellationToken ct = default)
+    {
+        var player = await _players.GetByIdAsync(playerId, ct)
+                     ?? throw new DomainException("Player not found.");
+        var item = player.FindInventory(itemId) ?? throw new DomainException("Item not found.");
+        player.UpgradeItem(itemId);
+        return await PersistAndMap(player, $"{item.Name} upgraded.", ct);
+    }
+
+    public async Task<ProgressionActionResultDto?> SalvageAsync(
+        Guid playerId, Guid itemId, CancellationToken ct = default)
+    {
+        var player = await _players.GetByIdAsync(playerId, ct)
+                     ?? throw new DomainException("Player not found.");
+        var item = player.FindInventory(itemId) ?? throw new DomainException("Item not found.");
+        var materials = player.SalvageItem(itemId);
+        var material = materials.Single();
+        var materialName = ProgressionCatalog.FindMaterial(material.Key)?.Name ?? "materials";
+        return await PersistAndMap(
+            player, $"{item.Name} salvaged into {material.Value} {materialName}.", ct);
+    }
+
+    public async Task<ProgressionActionResultDto?> FeedCompanionAsync(
+        Guid playerId, string companionId, string materialId, int quantity, CancellationToken ct = default)
+    {
+        var player = await _players.GetByIdAsync(playerId, ct)
+                     ?? throw new DomainException("Player not found.");
+        player.FeedCompanion(companionId, materialId, quantity);
+        var companion = ProgressionCatalog.FindCompanion(companionId)
+                        ?? throw new DomainException("Unknown companion.");
+        return await PersistAndMap(player, $"{companion.Name} gained experience.", ct);
+    }
+
+    public async Task<ProgressionActionResultDto?> SetCompanionActiveAsync(
+        Guid playerId, string companionId, bool active, CancellationToken ct = default)
+    {
+        var player = await _players.GetByIdAsync(playerId, ct)
+                     ?? throw new DomainException("Player not found.");
+        player.SetCompanionActive(companionId, active);
+        var companion = ProgressionCatalog.FindCompanion(companionId)
+                        ?? throw new DomainException("Unknown companion.");
+        return await PersistAndMap(
+            player, $"{companion.Name} {(active ? "activated" : "rested")}.", ct);
+    }
+
+    private async Task<ProgressionActionResultDto> PersistAndMap(
+        Player player, string message, CancellationToken ct)
+    {
+        await _players.UpdateAsync(player, ct);
+        await _cache.RemoveAsync($"player:{player.Id}", ct);
+        return new ProgressionActionResultDto(Map(player), message);
+    }
+
+    private static ProgressionStateDto Map(Player player) =>
+        new(
+            ProgressionCatalog.Materials.Select(material =>
+                new MaterialDto(material.Id, material.Name, material.Emoji, player.MaterialQuantity(material.Id))).ToList(),
+            player.GetCompanions().Select(companion =>
+                new CompanionStateDto(
+                    companion.Id,
+                    companion.Name,
+                    companion.Emoji,
+                    companion.Level,
+                    companion.Experience,
+                    companion.ExperienceToNext,
+                    companion.Unlocked,
+                    companion.Active,
+                    companion.Ability)).ToList(),
+            ProgressionCatalog.Recipes.Select(recipe =>
+                new CraftRecipeDto(
+                    recipe.Id,
+                    recipe.Name,
+                    recipe.Emoji,
+                    recipe.Slot.ToString(),
+                    recipe.Rarity.ToString(),
+                    recipe.Bonus,
+                    recipe.GoldCost,
+                    recipe.Materials)).ToList(),
+            ProgressionCatalog.Dungeons.Select(dungeon =>
+            {
+                var companion = ProgressionCatalog.FindCompanion(dungeon.CompanionId)!;
+                return new DungeonDto(
+                    dungeon.Id,
+                    dungeon.Name,
+                    dungeon.Emoji,
+                    dungeon.RequiredLevel,
+                    dungeon.ZoneId,
+                    dungeon.BossName,
+                    dungeon.BossEmoji,
+                    dungeon.BossHp,
+                    dungeon.BossAttack,
+                    dungeon.XpReward,
+                    dungeon.GoldReward,
+                    companion.Id,
+                    companion.Name,
+                    player.BossVictoryCount(dungeon.Id),
+                    player.Level >= dungeon.RequiredLevel);
+            }).ToList(),
+            player.Gold,
+            player.Level);
+}

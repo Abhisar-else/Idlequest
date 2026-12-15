@@ -121,6 +121,9 @@
             <div onclick="switchTab(3)" id="tab-3" class="tab-button flex items-center gap-x-2 px-5 py-2 hover:bg-amber-900 rounded cursor-pointer border border-transparent">
                 <i class="fa-solid fa-backpack"></i><span>INVENTORY</span>
             </div>
+            <div onclick="switchTab(4)" id="tab-4" class="tab-button flex items-center gap-x-2 px-5 py-2 hover:bg-amber-900 rounded cursor-pointer border border-transparent">
+                <i class="fa-solid fa-hammer"></i><span>PROGRESSION</span>
+            </div>
         </div>
 
         <div class="flex items-center gap-x-2 lg:gap-x-4">
@@ -331,6 +334,20 @@
                     <div class="flex flex-wrap gap-3 sm:gap-6" id="equipped-items"></div>
                 </div>
             </div>
+
+            <!-- PROGRESSION -->
+            <div id="screen-4" class="hidden">
+                <div class="flex justify-between items-end mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold">BLACKSMITH & PROGRESSION</h2>
+                        <p class="text-[10px] text-zinc-400 mt-2">Craft gear, train companions, and raid bosses.</p>
+                    </div>
+                    <button onclick="loadProgression()" class="text-[10px] bg-amber-900 hover:bg-amber-700 px-4 py-2 rounded-lg">REFRESH</button>
+                </div>
+                <div id="progression-content" class="space-y-8">
+                    <div class="text-xs text-zinc-500">Loading progression...</div>
+                </div>
+            </div>
         </div>
 
         <!-- RIGHT RAIL -->
@@ -353,7 +370,7 @@
 </div>
 
 <!-- MOBILE / TABLET NAVIGATION -->
-<nav id="mobile-nav" class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-black border-t-2 border-amber-400 grid grid-cols-4 h-[68px] hidden">
+<nav id="mobile-nav" class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-black border-t-2 border-amber-400 grid grid-cols-5 h-[68px] hidden">
     <button onclick="switchTab(0)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-amber-300" data-tab="0">
         <i class="fa-solid fa-house text-base"></i><span>DASHBOARD</span>
     </button>
@@ -365,6 +382,9 @@
     </button>
     <button onclick="switchTab(3)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-zinc-400" data-tab="3">
         <i class="fa-solid fa-backpack text-base"></i><span>INVENTORY</span>
+    </button>
+    <button onclick="switchTab(4)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-zinc-400" data-tab="4">
+        <i class="fa-solid fa-hammer text-base"></i><span>PROGRESS</span>
     </button>
 </nav>
 
@@ -406,6 +426,7 @@ let sessionStart      = Date.now();
 let player            = null;
 let hubConnection     = null;
 let inventoryData     = null;
+let progressionData   = null;
 let fusionSelection   = [];
 let fusionPreview     = null;
 let activeQuestsLocal = [];
@@ -744,6 +765,22 @@ async function startCombat() {
     } catch(e) { showToast(e.message || 'Cannot start combat', 'red'); }
 }
 
+async function startDungeon(dungeonId) {
+    try {
+        const state = await apiFetch(`/combat/dungeon/${dungeonId}`, 'POST');
+        if (!state) return;
+        activeCombat = { sessionId: state.sessionId, enemyMaxHp: state.enemyMaxHp, isBoss: true };
+        document.getElementById('enemy-name').textContent = state.enemyName;
+        document.getElementById('enemy-level').textContent = `BOSS LVL ${state.enemyLevel}`;
+        document.getElementById('enemy-emoji').textContent = state.enemyEmoji || '👹';
+        document.getElementById('enemy-hp-max').textContent = state.enemyMaxHp;
+        await loadPlayer();
+        updateCombatUI(state);
+        switchTab(2);
+        addToLog(`🔥 Entered boss raid: <span class="text-red-400">${state.enemyName}</span>!`, 'red');
+    } catch (e) { showToast(e.message, 'red'); }
+}
+
 async function manualAttack() {
     if (!activeCombat) return;
     const btn = document.getElementById('attack-btn');
@@ -777,9 +814,11 @@ async function manualAttack() {
             renderQuestList(activeQuestsLocal);
 
             const wasAuto = autoMode;   // capture before stopAutoCombat clears it
+            const wasBoss = activeCombat?.isBoss;
             stopAutoCombat();
             activeCombat = null;
             await loadPlayer();
+            if (wasBoss) await loadProgression();
 
             if (wasAuto) {
                 // Idle loop: show dashboard briefly then auto-start next fight
@@ -892,6 +931,158 @@ async function loadInventory() {
     } catch(e) { console.error('loadInventory:', e); }
 }
 
+async function loadProgression() {
+    try {
+        progressionData = await apiFetch('/progression');
+        renderProgression();
+    } catch (e) {
+        showToast(e.message, 'red');
+    }
+}
+
+function renderProgression() {
+    if (!progressionData) return;
+    const container = document.getElementById('progression-content');
+    const materials = progressionData.materials || [];
+    const companions = progressionData.companions || [];
+    const recipes = progressionData.recipes || [];
+    const dungeons = progressionData.dungeons || [];
+
+    const materialText = materials.map(material =>
+        `<span class="bg-zinc-800 border border-zinc-700 px-2 py-1 rounded">${material.emoji} ${material.name}: <b class="text-amber-300">${material.quantity}</b></span>`
+    ).join('');
+
+    const companionCards = companions.map(companion => {
+        const feedOptions = materials.filter(material => material.quantity > 0)
+            .map(material => `<option value="${material.id}">${material.name} (${material.quantity})</option>`)
+            .join('');
+        const xpPercent = companion.experienceToNext
+            ? Math.min(100, Math.floor(companion.experience / companion.experienceToNext * 100))
+            : 0;
+        return `
+            <div class="bg-zinc-900 border ${companion.unlocked ? 'border-emerald-700' : 'border-zinc-700'} rounded-2xl p-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="text-4xl">${companion.emoji}</span>
+                        <div>
+                            <div class="text-xs font-bold">${companion.name}</div>
+                            <div class="text-[9px] text-zinc-400">${companion.unlocked ? `LVL ${companion.level} • ${companion.ability}` : 'Locked'}</div>
+                        </div>
+                    </div>
+                    ${companion.unlocked
+                        ? `<button onclick="toggleCompanion('${companion.id}', ${!companion.active})" class="text-[9px] px-3 py-2 rounded ${companion.active ? 'bg-emerald-700 text-white' : 'bg-zinc-700 text-zinc-300'}">${companion.active ? 'ACTIVE' : 'ACTIVATE'}</button>`
+                        : ''}
+                </div>
+                ${companion.unlocked ? `
+                    <div class="stat-bar mt-4"><div class="stat-fill" style="width:${xpPercent}%"></div></div>
+                    <div class="text-[9px] text-zinc-400 mt-1">${companion.experience} / ${companion.experienceToNext} XP</div>
+                    <div class="flex gap-2 mt-3">
+                        <select id="feed-material-${companion.id}" class="min-w-0 flex-1 bg-zinc-800 border border-zinc-600 text-[9px] px-2 py-2 rounded" ${feedOptions ? '' : 'disabled'}>
+                            ${feedOptions || '<option>No materials</option>'}
+                        </select>
+                        <button onclick="feedCompanion('${companion.id}')" class="text-[9px] bg-amber-900 hover:bg-amber-700 px-3 rounded" ${feedOptions ? '' : 'disabled'}>FEED 1</button>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }).join('');
+
+    const recipeCards = recipes.map(recipe => {
+        const requirements = Object.entries(recipe.materials).map(([id, quantity]) => {
+            const material = materials.find(entry => entry.id === id);
+            const enough = (material?.quantity || 0) >= quantity;
+            return `<span class="${enough ? 'text-emerald-300' : 'text-red-300'}">${material?.name || id}: ${quantity}</span>`;
+        }).join(' • ');
+        const canCraft = Object.entries(recipe.materials).every(([id, quantity]) =>
+            (materials.find(entry => entry.id === id)?.quantity || 0) >= quantity
+        ) && progressionData.gold >= recipe.goldCost;
+        return `
+            <div class="bg-zinc-900 border border-amber-700 rounded-2xl p-4">
+                <div class="flex justify-between gap-3">
+                    <div>
+                        <div class="text-3xl">${recipe.emoji}</div>
+                        <div class="text-xs font-bold mt-2">${recipe.name}</div>
+                        <div class="text-[9px] ${recipe.rarity === 'Epic' ? 'text-purple-300' : 'text-amber-300'}">${recipe.rarity} ${recipe.slot} • +${recipe.bonus}</div>
+                    </div>
+                    <button onclick="craftRecipe('${recipe.id}')" class="self-start text-[9px] bg-amber-800 hover:bg-amber-600 px-3 py-2 rounded" ${canCraft ? '' : 'disabled'}>CRAFT</button>
+                </div>
+                <div class="text-[9px] text-zinc-400 mt-3">${requirements} • ${recipe.goldCost} gold</div>
+            </div>
+        `;
+    }).join('');
+
+    const dungeonCards = dungeons.map(dungeon => `
+        <div class="bg-zinc-900 border ${dungeon.unlocked ? 'border-red-700' : 'border-zinc-700'} rounded-2xl p-4">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-4xl">${dungeon.bossEmoji}</span>
+                    <div>
+                        <div class="text-xs font-bold">${dungeon.name}</div>
+                        <div class="text-[9px] text-red-300">${dungeon.bossName} • ${dungeon.bossHp} HP • ${dungeon.bossAttack} ATK</div>
+                        <div class="text-[9px] text-zinc-400">Unlocks ${dungeon.companionName} • Victories: ${dungeon.victories}</div>
+                    </div>
+                </div>
+                <button onclick="startDungeon('${dungeon.id}')" class="text-[9px] bg-red-900 hover:bg-red-700 px-3 py-2 rounded" ${dungeon.unlocked ? '' : 'disabled'}>${dungeon.unlocked ? 'ENTER' : `LVL ${dungeon.requiredLevel}`}</button>
+            </div>
+            <div class="text-[9px] text-amber-300 mt-3">Rewards: ${dungeon.xpReward} XP • ${dungeon.goldReward} gold</div>
+        </div>
+    `).join('');
+
+    container.innerHTML = `
+        <section>
+            <div class="text-xs uppercase text-amber-400 mb-3">Materials</div>
+            <div class="flex flex-wrap gap-2 text-[10px]">${materialText || '<span class="text-zinc-500">No materials yet</span>'}</div>
+        </section>
+        <section>
+            <div class="text-xs uppercase text-emerald-400 mb-3">Companions</div>
+            <div class="grid md:grid-cols-2 gap-4">${companionCards}</div>
+        </section>
+        <section>
+            <div class="text-xs uppercase text-amber-400 mb-3">Blacksmith Recipes</div>
+            <div class="grid md:grid-cols-2 gap-4">${recipeCards}</div>
+        </section>
+        <section>
+            <div class="text-xs uppercase text-red-400 mb-3">Boss Dungeons</div>
+            <div class="grid md:grid-cols-2 gap-4">${dungeonCards}</div>
+        </section>
+    `;
+}
+
+async function craftRecipe(recipeId) {
+    try {
+        const result = await apiFetch('/progression/craft', 'POST', { recipeId });
+        progressionData = result.state;
+        renderProgression();
+        await loadInventory();
+        showToast(result.message, 'emerald');
+    } catch (e) { showToast(e.message, 'red'); }
+}
+
+async function feedCompanion(companionId) {
+    const select = document.getElementById(`feed-material-${companionId}`);
+    if (!select?.value) return;
+    try {
+        const result = await apiFetch('/progression/companions/feed', 'POST', {
+            companionId,
+            materialId: select.value,
+            quantity: 1
+        });
+        progressionData = result.state;
+        renderProgression();
+        showToast(result.message, 'emerald');
+    } catch (e) { showToast(e.message, 'red'); }
+}
+
+async function toggleCompanion(companionId, active) {
+    try {
+        const result = await apiFetch('/progression/companions/active', 'POST', { companionId, active });
+        progressionData = result.state;
+        renderProgression();
+        await loadPlayer();
+        showToast(result.message, 'emerald');
+    } catch (e) { showToast(e.message, 'red'); }
+}
+
 function renderInventory() {
     if (!inventoryData) {
         // Will populate once loadInventory() resolves
@@ -968,6 +1159,11 @@ function renderInventory() {
                         ? `<span class="text-[9px] bg-emerald-900 px-2 py-1 rounded text-emerald-200">EQUIPPED</span>`
                         : `<button onclick="equipItem('${item.id}')" class="text-[9px] bg-amber-900 hover:bg-amber-700 px-2 py-1 rounded text-amber-200">EQUIP</button>`
                 }
+                ${isWeapon || item.slot === 'Armor'
+                    ? `<button onclick="upgradeItem('${item.id}')" class="text-[9px] bg-blue-900 hover:bg-blue-700 px-2 py-1 rounded text-blue-200">UPGRADE</button>
+                       <button onclick="salvageItem('${item.id}')" class="text-[9px] bg-red-950 hover:bg-red-800 px-2 py-1 rounded text-red-200">SALVAGE</button>`
+                    : ''
+                }
                 <button onclick="sellItem('${item.id}')" class="text-[9px] bg-zinc-700 hover:bg-zinc-600 px-2 py-1 rounded text-zinc-300">SELL</button>
             </div>
         `;
@@ -1027,6 +1223,9 @@ function renderFusionPanel() {
                 <div class="text-sm font-bold text-white">${fusionPreview.resultName}</div>
                 <div class="text-[10px] text-purple-300">${fusionPreview.resultRarity} • +${fusionPreview.resultBonus} ATK</div>
                 <div class="text-[10px] text-yellow-300 mt-1">${fusionPreview.goldCost} GOLD</div>
+                ${Object.entries(fusionPreview.materials || {}).map(([id, quantity]) =>
+                    `<div class="text-[9px] text-zinc-400">${quantity} ${id.replaceAll('-', ' ')}</div>`
+                ).join('')}
             </div>
             <button onclick="confirmFusion()" class="bg-purple-700 hover:bg-purple-600 text-white text-xs py-3 rounded-lg">CONFIRM FUSION</button>
         </div>
@@ -1171,6 +1370,29 @@ async function sellItem(itemId) {
     } catch(e) { showToast(e.message, 'red'); }
 }
 
+async function upgradeItem(itemId) {
+    try {
+        const result = await apiFetch('/progression/upgrade', 'POST', { itemId });
+        progressionData = result.state;
+        inventoryData = null;
+        await loadPlayer();
+        await loadInventory();
+        showToast(result.message, 'emerald');
+    } catch (e) { showToast(e.message, 'red'); }
+}
+
+async function salvageItem(itemId) {
+    const item = inventoryData?.items?.find(entry => entry.id === itemId);
+    if (!item || !window.confirm(`Salvage ${item.name}? This permanently destroys it.`)) return;
+    try {
+        const result = await apiFetch('/progression/salvage', 'POST', { itemId });
+        progressionData = result.state;
+        inventoryData = null;
+        await loadInventory();
+        showToast(result.message, 'emerald');
+    } catch (e) { showToast(e.message, 'red'); }
+}
+
 // ─── IDLE REWARDS ──────────────────────────────────────────────────────────
 async function claimIdleRewards() {
     try {
@@ -1272,13 +1494,14 @@ function switchTab(n) {
 }
 
 function showScreen(n) {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
         const s = document.getElementById('screen-' + i);
         if (s) s.classList.toggle('hidden', i !== n);
     }
     // FIX: was renderInventory() — that reads player.inventory which doesn't exist.
     // Now we call loadInventory() to fetch from /inventory endpoint.
     if (n === 3) loadInventory();
+    if (n === 4) loadProgression();
     if (n === 1) loadZones();
 }
 

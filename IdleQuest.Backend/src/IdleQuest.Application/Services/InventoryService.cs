@@ -113,7 +113,8 @@ public sealed class InventoryService : IInventoryService
             plan.ResultBonus,
             plan.Emoji,
             plan.GoldCost,
-            plan.RequiredCount);
+            plan.RequiredCount,
+            plan.Materials);
     }
 
     public async Task<WeaponFusionResultDto?> FuseWeaponsAsync(

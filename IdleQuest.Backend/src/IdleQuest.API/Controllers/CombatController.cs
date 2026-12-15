@@ -18,6 +18,10 @@ public sealed class CombatController : ControllerBase
     public async Task<IActionResult> Start(int zoneId, CancellationToken ct) =>
         Ok(await _combat.StartAsync(User.GetPlayerId(), zoneId, ct));
 
+    [HttpPost("dungeon/{dungeonId}")]
+    public async Task<IActionResult> StartDungeon(string dungeonId, CancellationToken ct) =>
+        Ok(await _combat.StartDungeonAsync(User.GetPlayerId(), dungeonId, ct));
+
     [HttpPost("{sessionId:guid}/attack")]
     public async Task<IActionResult> Attack(Guid sessionId, CancellationToken ct) =>
         Ok(await _combat.AttackAsync(sessionId, User.GetPlayerId(), ct));

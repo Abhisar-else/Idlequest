@@ -19,7 +19,8 @@ public sealed record WeaponFusionPreviewDto(
     int ResultBonus,
     string Emoji,
     long GoldCost,
-    int RequiredCount);
+    int RequiredCount,
+    IReadOnlyDictionary<string, int> Materials);
 
 public sealed record WeaponFusionResultDto(
     InventoryItemDto Result,
