@@ -6,18 +6,36 @@ public readonly record struct EnemyLevelRange(int Minimum, int Maximum);
 
 public static class ProgressionBalance
 {
-    private const long ExperienceScale = 60;
+    private const long StartingExperienceRequirement = 420;
+    private const double ExperienceGrowthFactor = 1.18;
 
     public static long TotalExperienceForLevel(int level)
     {
-        var safeLevel = Math.Max(1L, level);
-        return checked(ExperienceScale * (safeLevel * safeLevel * safeLevel - 1));
+        var safeLevel = Math.Max(1, level);
+        var total = 0L;
+        for (var currentLevel = 1; currentLevel < safeLevel; currentLevel++)
+        {
+            var required = ExperienceForNextLevel(currentLevel);
+            if (total > long.MaxValue - required) return long.MaxValue;
+            total += required;
+        }
+
+        return total;
     }
 
     public static long ExperienceForNextLevel(int currentLevel)
     {
-        var level = Math.Max(1L, currentLevel);
-        return checked(ExperienceScale * (3 * level * level + 3 * level + 1));
+        var level = Math.Max(1, currentLevel);
+        var requirement = StartingExperienceRequirement;
+        for (var nextLevel = 1; nextLevel < level; nextLevel++)
+        {
+            var roundedRequirement = Math.Ceiling(requirement * ExperienceGrowthFactor);
+            if (!double.IsFinite(roundedRequirement) || roundedRequirement >= long.MaxValue)
+                return long.MaxValue;
+            requirement = (long)roundedRequirement;
+        }
+
+        return requirement;
     }
 
     public static EnemyLevelRange EnemyRangeForLevel(int playerLevel)

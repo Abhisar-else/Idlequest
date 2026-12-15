@@ -63,14 +63,25 @@ public sealed class InventoryService : IInventoryService
     }
 
     public async Task<(PlayerSummaryDto? Player, long GoldGained)?> SellAsync(
-        Guid playerId, Guid itemId, CancellationToken ct = default)
+        Guid playerId, Guid itemId, int quantity = 1, CancellationToken ct = default)
     {
         var p = await _players.GetByIdAsync(playerId, ct) ?? throw new DomainException("Player not found.");
-        var gold = p.SellItem(itemId);
+        var gold = p.SellItem(itemId, quantity);
         await _players.UpdateAsync(p, ct);
         await _cache.RemoveAsync($"player:{playerId}", ct);
         var z = await _zones.GetByIdAsync(p.CurrentZoneId, ct);
         return (PlayerMapper.ToSummary(p, z?.Name), gold);
+    }
+
+    public async Task<PlayerSummaryDto?> DropAsync(
+        Guid playerId, Guid itemId, int quantity = 1, CancellationToken ct = default)
+    {
+        var p = await _players.GetByIdAsync(playerId, ct) ?? throw new DomainException("Player not found.");
+        p.DropItem(itemId, quantity);
+        await _players.UpdateAsync(p, ct);
+        await _cache.RemoveAsync($"player:{playerId}", ct);
+        var z = await _zones.GetByIdAsync(p.CurrentZoneId, ct);
+        return PlayerMapper.ToSummary(p, z?.Name);
     }
 
     /// <summary>
@@ -95,7 +106,7 @@ public sealed class InventoryService : IInventoryService
         p.CurrentHp = Math.Min(eff.MaxHp, p.CurrentHp + healAmount);
 
         // Remove the consumed item from inventory
-        p.Inventory.RemoveAll(i => i.Id == itemId);
+        p.DropItem(itemId, 1);
 
         await _players.UpdateAsync(p, ct);
         await _cache.RemoveAsync($"player:{playerId}", ct);
@@ -112,7 +123,7 @@ public sealed class InventoryService : IInventoryService
         var plan = p.PreviewWeaponFusion(itemIds);
         var previewToken = CreateFusionPreviewToken(p, itemIds);
         return new WeaponFusionPreviewDto(
-            itemIds.Distinct().ToList(),
+            itemIds.ToList(),
             plan.ResultName,
             plan.ResultRarity.ToString(),
             plan.ResultBonus,
@@ -157,16 +168,19 @@ public sealed class InventoryService : IInventoryService
             i.Emoji,
             enchantment?.Name,
             enchantment?.Effect,
-            enchantment is null ? i.Name : $"{i.Name} {enchantment.Suffix}");
+            enchantment is null ? i.Name : $"{i.Name} {enchantment.Suffix}",
+            i.Quantity,
+            i.ItemTypeId);
     }
 
     private static string CreateFusionPreviewToken(Player player, IEnumerable<Guid> itemIds)
     {
-        var selected = itemIds.Distinct().OrderBy(id => id)
-            .Select(id => player.FindInventory(id))
+        var selected = itemIds.GroupBy(id => id).OrderBy(group => group.Key)
+            .Select(group => player.FindInventory(group.Key))
             .Where(item => item is not null)
-            .Select(item => $"{item!.Id:N}|{item.Name}|{item.Rarity}|{item.Bonus}|{player.ItemUpgradeLevel(item.Id)}|{item.Id == player.Equipment.WeaponId}");
-        var payload = string.Join("\n", selected);
+            .Select(item => $"{item!.Id:N}|{item.ItemTypeId}|{item.Name}|{item.Slot}|{item.Rarity}|{item.Bonus}|{item.Emoji}|{item.Quantity}|{player.ItemUpgradeLevel(item.Id)}|{player.GetEnchantment(item.Id)}|{item.Id == player.Equipment.WeaponId}");
+        var counts = itemIds.GroupBy(id => id).OrderBy(group => group.Key).Select(group => group.Count());
+        var payload = string.Join("\n", selected.Zip(counts, (item, count) => $"{item}|selected:{count}"));
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(payload));
         return Convert.ToHexString(hash);
     }

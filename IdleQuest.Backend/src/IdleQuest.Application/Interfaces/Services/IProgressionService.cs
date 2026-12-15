@@ -10,7 +10,7 @@ public interface IProgressionService
     Task<ProgressionActionResultDto?> UpgradeAsync(
         Guid playerId, Guid itemId, CancellationToken ct = default);
     Task<ProgressionActionResultDto?> SalvageAsync(
-        Guid playerId, Guid itemId, CancellationToken ct = default);
+        Guid playerId, Guid itemId, int quantity = 1, CancellationToken ct = default);
     Task<ProgressionActionResultDto?> FeedCompanionAsync(
         Guid playerId, string companionId, string materialId, int quantity, CancellationToken ct = default);
     Task<ProgressionActionResultDto?> SetCompanionActiveAsync(

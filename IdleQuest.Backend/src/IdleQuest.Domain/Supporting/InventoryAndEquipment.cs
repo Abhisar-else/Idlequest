@@ -5,11 +5,13 @@ namespace IdleQuest.Domain.Supporting;
 public sealed class InventoryEntry
 {
     public Guid Id { get; set; }
+    public string ItemTypeId { get; set; } = "";
     public string Name { get; set; } = "";
     public ItemSlot Slot { get; set; }
     public ItemRarity Rarity { get; set; }
     public int Bonus { get; set; }
     public string Emoji { get; set; } = "?";
+    public int Quantity { get; set; } = 1;
 }
 
 public sealed class EquipmentState

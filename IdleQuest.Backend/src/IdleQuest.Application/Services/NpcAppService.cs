@@ -44,7 +44,8 @@ public sealed class NpcAppService : INpcAppService
             var item = await _items.GetByIdAsync(row.ItemId, ct);
             if (item is null) continue;
             result.Add(new InventoryItemDto(item.Id, item.Name, item.Slot.ToString(), item.Rarity.ToString(),
-                item.StatBonus.Attack + item.StatBonus.Defense + item.StatBonus.MaxHp / 5, 0, item.Emoji));
+                item.StatBonus.Attack + item.StatBonus.Defense + item.StatBonus.MaxHp / 10, 0, item.Emoji,
+                Quantity: 1, ItemTypeId: $"catalog:{item.Id:N}"));
         }
 
         return result;
@@ -61,16 +62,17 @@ public sealed class NpcAppService : INpcAppService
         var p = await _players.GetByIdAsync(playerId, ct) ?? throw new DomainException("Player not found.");
         if (p.Gold < price) throw new DomainException("Not enough gold.");
 
-        p.Gold -= price;
-        p.Inventory.Add(new InventoryEntry
+        p.AddInventoryItem(new InventoryEntry
         {
             Id = Guid.NewGuid(),
+            ItemTypeId = $"catalog:{item.Id:N}",
             Name = item.Name,
             Slot = item.Slot,
             Rarity = item.Rarity,
-            Bonus = item.StatBonus.Attack + item.StatBonus.Defense,
+            Bonus = item.StatBonus.Attack + item.StatBonus.Defense + item.StatBonus.MaxHp / 10,
             Emoji = item.Emoji
         });
+        p.Gold -= price;
 
         await _players.UpdateAsync(p, ct);
         var z = await _zones.GetByIdAsync(p.CurrentZoneId, ct);

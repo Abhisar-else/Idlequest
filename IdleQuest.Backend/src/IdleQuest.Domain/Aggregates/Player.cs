@@ -26,6 +26,7 @@ public class Player
     public DateTime LastLoginAt { get; set; }
     public int EnemiesSlain { get; set; }
     public int ItemsFound { get; set; }
+    public int Revision { get; set; }
 
     public List<InventoryEntry> Inventory { get; set; } = new();
     public EquipmentState Equipment { get; set; } = new();
@@ -77,21 +78,190 @@ public class Player
     {
         return new List<InventoryEntry>
         {
-            NewInv(Guid.NewGuid(), "Rusty Sword", ItemSlot.Weapon, ItemRarity.Common, 5, "⚔️"),
-            NewInv(Guid.NewGuid(), "Cloth Tunic", ItemSlot.Armor, ItemRarity.Common, 4, "🧥")
+            NewInv(Guid.NewGuid(), "starter:rusty-sword", "Rusty Sword", ItemSlot.Weapon, ItemRarity.Common, 5, "⚔️"),
+            NewInv(Guid.NewGuid(), "starter:cloth-tunic", "Cloth Tunic", ItemSlot.Armor, ItemRarity.Common, 4, "🧥")
         };
     }
 
-    private static InventoryEntry NewInv(Guid id, string name, ItemSlot slot, ItemRarity rarity, int bonus, string emoji) =>
+    private static InventoryEntry NewInv(Guid id, string itemTypeId, string name, ItemSlot slot, ItemRarity rarity, int bonus, string emoji) =>
         new()
         {
             Id = id,
+            ItemTypeId = itemTypeId,
             Name = name,
             Slot = slot,
             Rarity = rarity,
             Bonus = bonus,
             Emoji = emoji
         };
+
+    public const int InventoryCapacity = 24;
+    public int OccupiedInventorySlots => Inventory.Count(item =>
+        item.Id != Equipment.WeaponId && item.Id != Equipment.ArmorId);
+
+    public InventoryEntry AddInventoryItem(InventoryEntry item, int quantity = 1)
+    {
+        if (quantity <= 0) throw new DomainException("Item quantity must be positive.");
+        item.Quantity = quantity;
+        EnsureStableItemTypeId(item);
+        if (item.Id == Guid.Empty) item.Id = Guid.NewGuid();
+
+        var stack = Inventory.FirstOrDefault(existing =>
+            existing.Id != Equipment.WeaponId && existing.Id != Equipment.ArmorId &&
+            AreStackEquivalent(existing, item));
+        if (stack is not null)
+        {
+            stack.Quantity = checked(stack.Quantity + quantity);
+            if (item.Id != stack.Id) RemoveItemSkills(item.Id);
+            return stack;
+        }
+
+        if (OccupiedInventorySlots >= InventoryCapacity)
+            throw new DomainException("Inventory is full.");
+
+        Inventory.Add(item);
+        return item;
+    }
+
+    public bool HasInventorySpaceFor(InventoryEntry item)
+    {
+        EnsureStableItemTypeId(item);
+        return OccupiedInventorySlots < InventoryCapacity || Inventory.Any(existing =>
+            existing.Id != Equipment.WeaponId && existing.Id != Equipment.ArmorId &&
+            AreStackEquivalent(existing, item));
+    }
+
+    public bool NormalizeInventoryStacks()
+    {
+        var changed = false;
+        foreach (var item in Inventory)
+        {
+            if (item.Quantity < 1)
+            {
+                item.Quantity = 1;
+                changed = true;
+            }
+            if (string.IsNullOrWhiteSpace(item.ItemTypeId))
+            {
+                EnsureStableItemTypeId(item);
+                changed = true;
+            }
+        }
+
+        foreach (var item in Inventory.ToList())
+        {
+            if (item.Quantity <= 1 || (item.Id != Equipment.WeaponId && item.Id != Equipment.ArmorId))
+                continue;
+
+            var remainder = CloneInventoryEntry(item, Guid.NewGuid(), item.Quantity - 1);
+            CopyItemSkills(item.Id, remainder.Id);
+            item.Quantity = 1;
+            Inventory.Add(remainder);
+            changed = true;
+        }
+
+        var mergeCandidates = Inventory
+            .Where(item => item.Id != Equipment.WeaponId && item.Id != Equipment.ArmorId)
+            .ToList();
+        foreach (var item in mergeCandidates)
+        {
+            if (!Inventory.Contains(item)) continue;
+            var matching = Inventory.FirstOrDefault(other => other != item &&
+                other.Id != Equipment.WeaponId && other.Id != Equipment.ArmorId &&
+                AreStackEquivalent(item, other));
+            if (matching is null) continue;
+            matching.Quantity = checked(matching.Quantity + item.Quantity);
+            RemoveItemSkills(item.Id);
+            Inventory.Remove(item);
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static void EnsureStableItemTypeId(InventoryEntry item)
+    {
+        if (!string.IsNullOrWhiteSpace(item.ItemTypeId)) return;
+        item.ItemTypeId = $"legacy:{(int)item.Slot}:{(int)item.Rarity}:{item.Name}:{item.Bonus}:{item.Emoji}";
+    }
+
+    private bool AreStackEquivalent(InventoryEntry left, InventoryEntry right) =>
+        EnsureStableTypeForComparison(left) == EnsureStableTypeForComparison(right) &&
+        left.Name == right.Name &&
+        left.Slot == right.Slot &&
+        left.Rarity == right.Rarity &&
+        left.Bonus == right.Bonus &&
+        left.Emoji == right.Emoji &&
+        ItemSkillSignature(left.Id) == ItemSkillSignature(right.Id);
+
+    private static string EnsureStableTypeForComparison(InventoryEntry item)
+    {
+        EnsureStableItemTypeId(item);
+        return item.ItemTypeId;
+    }
+
+    private string ItemSkillSignature(Guid itemId) => string.Join("|", Skills
+        .Where(skill => IsItemSkill(skill.Id, itemId))
+        .Select(skill => $"{skill.Id.Replace(itemId.ToString(), "{item}", StringComparison.Ordinal)}:{skill.Rank}")
+        .OrderBy(value => value, StringComparer.Ordinal));
+
+    private static bool IsItemSkill(string skillId, Guid itemId) =>
+        skillId.Contains(itemId.ToString(), StringComparison.OrdinalIgnoreCase);
+
+    private static InventoryEntry CloneInventoryEntry(InventoryEntry item, Guid id, int quantity) => new()
+    {
+        Id = id,
+        ItemTypeId = item.ItemTypeId,
+        Name = item.Name,
+        Slot = item.Slot,
+        Rarity = item.Rarity,
+        Bonus = item.Bonus,
+        Emoji = item.Emoji,
+        Quantity = quantity
+    };
+
+    private void CopyItemSkills(Guid sourceId, Guid destinationId)
+    {
+        foreach (var skill in Skills.Where(skill => IsItemSkill(skill.Id, sourceId)).ToList())
+        {
+            Skills.Add(new SkillEntry
+            {
+                Id = skill.Id.Replace(sourceId.ToString(), destinationId.ToString(), StringComparison.OrdinalIgnoreCase),
+                Rank = skill.Rank
+            });
+        }
+    }
+
+    private void RemoveItemSkills(Guid itemId) => Skills.RemoveAll(skill => IsItemSkill(skill.Id, itemId));
+
+    private Guid SplitInventoryItem(Guid itemId, bool equipping = false)
+    {
+        var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");
+        if (item.Quantity <= 1) return item.Id;
+        if (!equipping && OccupiedInventorySlots >= InventoryCapacity)
+            throw new DomainException("Free an inventory slot before splitting this item stack.");
+        item.Quantity--;
+        var split = CloneInventoryEntry(item, Guid.NewGuid(), 1);
+        CopyItemSkills(item.Id, split.Id);
+        Inventory.Add(split);
+        return split.Id;
+    }
+
+    private void RemoveInventoryQuantity(InventoryEntry item, int quantity)
+    {
+        if (quantity <= 0) throw new DomainException("Quantity must be positive.");
+        if (quantity > item.Quantity) throw new DomainException("You do not have that many items.");
+        if (item.Id == Equipment.WeaponId || item.Id == Equipment.ArmorId)
+            throw new DomainException("Unequip the item before removing it.");
+        if (quantity < item.Quantity)
+        {
+            item.Quantity -= quantity;
+            return;
+        }
+
+        Inventory.Remove(item);
+        RemoveItemSkills(item.Id);
+    }
 
     public void RecordLogin()
     {
@@ -276,6 +446,7 @@ public class Player
         if (Gold < enchantment.GoldCost)
             throw new DomainException($"You need {enchantment.GoldCost} gold.");
 
+        itemId = SplitInventoryItem(itemId);
         ConsumeMaterial(enchantment.EssenceId, enchantment.EssenceQuantity);
         Gold -= enchantment.GoldCost;
         var key = $"enchantment:{itemId}";
@@ -528,9 +699,10 @@ public class Player
         foreach (var requirement in recipe.Materials)
             ConsumeMaterial(requirement.Key, requirement.Value);
         Gold -= recipe.GoldCost;
-        Inventory.Add(new InventoryEntry
+        AddInventoryItem(new InventoryEntry
         {
             Id = Guid.NewGuid(),
+            ItemTypeId = $"recipe:{recipe.Id}",
             Name = recipe.Name,
             Slot = recipe.Slot,
             Rarity = recipe.Rarity,
@@ -540,7 +712,7 @@ public class Player
         ItemsFound++;
     }
 
-    public void UpgradeItem(Guid itemId)
+    public Guid UpgradeItem(Guid itemId)
     {
         var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");
         if (item.Slot is not (ItemSlot.Weapon or ItemSlot.Armor))
@@ -552,6 +724,8 @@ public class Player
 
         var cost = 100L * (upgradeLevel + 1);
         if (Gold < cost) throw new DomainException($"You need {cost} gold.");
+        itemId = SplitInventoryItem(itemId);
+        item = FindInventory(itemId)!;
         Gold -= cost;
         item.Bonus += Math.Max(1, (int)Math.Ceiling(item.Bonus * 0.10f));
         var entry = Skills.FirstOrDefault(skill => skill.Id == $"item-upgrade:{itemId}");
@@ -559,18 +733,21 @@ public class Player
             Skills.Add(new SkillEntry { Id = $"item-upgrade:{itemId}", Rank = 1 });
         else
             entry.Rank++;
+        return itemId;
     }
 
     public int ItemUpgradeLevel(Guid itemId) =>
         Skills.FirstOrDefault(skill => skill.Id == $"item-upgrade:{itemId}")?.Rank ?? 0;
 
-    public IReadOnlyDictionary<string, int> SalvageItem(Guid itemId)
+    public IReadOnlyDictionary<string, int> SalvageItem(Guid itemId, int quantity = 1)
     {
         var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");
-        if (item.Id == Equipment.WeaponId || item.Id == Equipment.ArmorId)
-            throw new DomainException("Unequip the item before salvaging it.");
         if (item.Slot is not (ItemSlot.Weapon or ItemSlot.Armor))
             throw new DomainException("Only weapons and armor can be salvaged.");
+        if (quantity <= 0 || quantity > item.Quantity)
+            throw new DomainException("Choose a valid salvage quantity.");
+        if (item.Id == Equipment.WeaponId || item.Id == Equipment.ArmorId)
+            throw new DomainException("Unequip the item before salvaging it.");
 
         var materialId = item.Rarity switch
         {
@@ -581,7 +758,7 @@ public class Player
             ItemRarity.Mythic or ItemRarity.Divine => "dragon-scale",
             _ => "iron-ore"
         };
-        var quantity = item.Rarity switch
+        var materialPerItem = item.Rarity switch
         {
             ItemRarity.Common => 1,
             ItemRarity.Uncommon => 2,
@@ -592,11 +769,10 @@ public class Player
             ItemRarity.Divine => 10,
             _ => 1
         };
-        Inventory.RemoveAll(entry => entry.Id == itemId);
-        Skills.RemoveAll(skill => skill.Id.StartsWith($"enchantment:{itemId}:", StringComparison.Ordinal));
-        Skills.RemoveAll(skill => skill.Id == $"item-upgrade:{itemId}");
-        AddMaterial(materialId, quantity);
-        return new Dictionary<string, int> { [materialId] = quantity };
+        RemoveInventoryQuantity(item, quantity);
+        var totalMaterial = checked(quantity * materialPerItem);
+        AddMaterial(materialId, totalMaterial);
+        return new Dictionary<string, int> { [materialId] = totalMaterial };
     }
 
     private static int CompanionXpToNext(int level) => 100 + level * 50;
@@ -620,20 +796,40 @@ public class Player
     public void Equip(Guid itemId)
     {
         var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");
-        if (item.Slot == ItemSlot.Weapon) Equipment.WeaponId = item.Id;
-        else if (item.Slot == ItemSlot.Armor) Equipment.ArmorId = item.Id;
+        if (item.Id == Equipment.WeaponId || item.Id == Equipment.ArmorId) return;
+        if (item.Slot == ItemSlot.Weapon)
+        {
+            item = FindInventory(SplitInventoryItem(itemId, equipping: true))!;
+            Equipment.WeaponId = item.Id;
+        }
+        else if (item.Slot == ItemSlot.Armor)
+        {
+            item = FindInventory(SplitInventoryItem(itemId, equipping: true))!;
+            Equipment.ArmorId = item.Id;
+        }
         else if (item.Slot == ItemSlot.Accessory) { /* optional third slot — wear as atk/def split */ }
         else throw new DomainException("Cannot equip this item type.");
+
+        NormalizeInventoryStacks();
+        if (OccupiedInventorySlots > InventoryCapacity)
+            throw new DomainException("Free an inventory slot before changing this equipment slot.");
     }
 
     public void Unequip(ItemSlot slot)
     {
+        var itemId = slot switch
+        {
+            ItemSlot.Weapon => Equipment.WeaponId,
+            ItemSlot.Armor => Equipment.ArmorId,
+            _ => null
+        };
         switch (slot)
         {
             case ItemSlot.Weapon: Equipment.WeaponId = null; break;
             case ItemSlot.Armor: Equipment.ArmorId = null; break;
             default: throw new DomainException("Invalid equipment slot.");
         }
+        if (itemId.HasValue) NormalizeInventoryStacks();
     }
 
     public WeaponFusionPlan PreviewWeaponFusion(IEnumerable<Guid> itemIds)
@@ -667,31 +863,31 @@ public class Player
 
         foreach (var requirement in plan.Materials)
             ConsumeMaterial(requirement.Key, requirement.Value);
-        foreach (var item in selected)
+        foreach (var group in selected.GroupBy(item => item.Id))
         {
-            Inventory.RemoveAll(i => i.Id == item.Id);
-            Skills.RemoveAll(skill => skill.Id.StartsWith($"enchantment:{item.Id}:", StringComparison.Ordinal));
-            Skills.RemoveAll(skill => skill.Id == $"item-upgrade:{item.Id}");
+            var item = group.First();
+            RemoveInventoryQuantity(item, group.Count());
         }
 
         Gold -= plan.GoldCost;
         var result = new InventoryEntry
         {
             Id = Guid.NewGuid(),
+            ItemTypeId = $"fusion:{(int)plan.ResultRarity}:{plan.ResultName}",
             Name = plan.ResultName,
             Slot = ItemSlot.Weapon,
             Rarity = plan.ResultRarity,
             Bonus = plan.ResultBonus,
             Emoji = plan.Emoji
         };
-        Inventory.Add(result);
+        result = AddInventoryItem(result);
         ItemsFound++;
         return (result, plan);
     }
 
     private List<InventoryEntry> ResolveFusionItems(IEnumerable<Guid> itemIds)
     {
-        var ids = itemIds?.Distinct().ToList() ?? new List<Guid>();
+        var ids = itemIds?.ToList() ?? new List<Guid>();
         if (ids.Count < 2)
             throw new DomainException("Select at least two weapons to fuse.");
 
@@ -699,10 +895,16 @@ public class Player
                 ?? throw new DomainException("One or more selected weapons are no longer in your inventory."))
             .ToList();
 
+        foreach (var selection in ids.GroupBy(id => id))
+            if (selection.Count() > FindInventory(selection.Key)!.Quantity)
+                throw new DomainException("The selected stack does not contain enough weapons.");
+
         if (selected.Any(item => item.Slot != ItemSlot.Weapon))
             throw new DomainException("Only weapons can be fused.");
         if (selected.Any(item => item.Id == Equipment.WeaponId))
             throw new DomainException("Unequip a weapon before fusing it.");
+        if (selected.Any(item => ItemUpgradeLevel(item.Id) > 0 || GetEnchantment(item.Id) is not null))
+            throw new DomainException("Upgraded or enchanted weapons cannot be fused.");
         if (selected.Select(item => item.Rarity).Distinct().Count() != 1)
             throw new DomainException("All selected weapons must have the same rarity.");
 
@@ -741,14 +943,12 @@ public class Player
         return $"Ascended {resultRarity} Weapon";
     }
 
-    public long SellItem(Guid itemId)
+    public long SellItem(Guid itemId, int quantity = 1)
     {
         var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");
-        if (item.Id == Equipment.WeaponId) Equipment.WeaponId = null;
-        if (item.Id == Equipment.ArmorId) Equipment.ArmorId = null;
-        Inventory.RemoveAll(i => i.Id == itemId);
-        Skills.RemoveAll(skill => skill.Id.StartsWith($"enchantment:{itemId}:", StringComparison.Ordinal));
-        Skills.RemoveAll(skill => skill.Id == $"item-upgrade:{itemId}");
+        if (quantity <= 0 || quantity > item.Quantity)
+            throw new DomainException("Choose a valid sell quantity.");
+        RemoveInventoryQuantity(item, quantity);
         var price = 10 + item.Bonus * (item.Rarity switch
         {
             ItemRarity.Common => 2,
@@ -761,7 +961,14 @@ public class Player
             ItemRarity.Cursed => 5,
             _ => 2
         });
-        AddGold(price);
-        return price;
+        var totalPrice = checked(price * quantity);
+        AddGold(totalPrice);
+        return totalPrice;
+    }
+
+    public void DropItem(Guid itemId, int quantity = 1)
+    {
+        var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");
+        RemoveInventoryQuantity(item, quantity);
     }
 }

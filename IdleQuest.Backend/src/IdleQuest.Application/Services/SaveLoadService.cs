@@ -38,10 +38,10 @@ public sealed class SaveLoadService : ISaveLoadService
         var p = await _players.GetByIdAsync(playerId, ct);
         if (p is null) return false;
 
-        // Full snapshot — version 2 includes XP, HP, inventory and quests.
+        // Full snapshot — version 3 includes stack quantities and item metadata.
         // Version 1 only stored 5 fields (HeroName, Level, Gold, ZoneId, LastLogin).
         var snapshot = JsonSerializer.Serialize(new PlayerSnapshotV2(
-            Version:      2,
+            Version:      3,
             HeroName:     p.HeroName,
             Class:        (int)p.Class,
             Level:        p.Level,
@@ -57,11 +57,13 @@ public sealed class SaveLoadService : ISaveLoadService
                 p.BaseStats.Speed, p.BaseStats.MagicPower,
                 p.BaseStats.CritChance, p.BaseStats.CritMultiplier),
             Inventory:    p.Inventory.Select(i => new InventorySnapshot(
-                i.Id, i.Name, (int)i.Slot, (int)i.Rarity, i.Bonus, i.Emoji)).ToList(),
+                i.Id, i.Name, (int)i.Slot, (int)i.Rarity, i.Bonus, i.Emoji,
+                i.ItemTypeId, i.Quantity)).ToList(),
             WeaponId:     p.Equipment.WeaponId,
             ArmorId:      p.Equipment.ArmorId,
             ActiveQuests: p.ActiveQuests.Select(q => new QuestStateSnapshot(
-                q.QuestId, q.Progress, q.Completed)).ToList()));
+                q.QuestId, q.Progress, q.Completed)).ToList(),
+            Skills: p.Skills.Select(skill => new SkillSnapshot(skill.Id, skill.Rank)).ToList()));
 
         await _saves.UpsertAsync(new SaveGame
         {
@@ -71,7 +73,7 @@ public sealed class SaveLoadService : ISaveLoadService
             Label       = $"{p.HeroName} — Lv.{p.Level}  ({p.Gold}g)",
             Snapshot    = snapshot,
             SavedAt     = DateTime.UtcNow,
-            SaveVersion = 2
+            SaveVersion = 3
         }, ct);
 
         return true;
@@ -112,8 +114,13 @@ public sealed class SaveLoadService : ISaveLoadService
                 Slot   = (ItemSlot)i.Slot,
                 Rarity = (ItemRarity)i.Rarity,
                 Bonus  = i.Bonus,
-                Emoji  = i.Emoji
+                Emoji  = i.Emoji,
+                ItemTypeId = i.ItemTypeId,
+                Quantity = i.Quantity
             }).ToList();
+
+            if (snap.Skills is not null)
+                p.Skills = snap.Skills.Select(skill => new SkillEntry { Id = skill.Id, Rank = skill.Rank }).ToList();
 
             p.Equipment = new EquipmentState
             {
@@ -147,6 +154,7 @@ public sealed class SaveLoadService : ISaveLoadService
         }
 
         p.NormalizeProgressionBalance();
+        p.NormalizeInventoryStacks();
         await _players.UpdateAsync(p, ct);
         return true;
     }
@@ -169,14 +177,18 @@ public sealed class SaveLoadService : ISaveLoadService
         List<InventorySnapshot> Inventory,
         Guid? WeaponId,
         Guid? ArmorId,
-        List<QuestStateSnapshot> ActiveQuests);
+        List<QuestStateSnapshot> ActiveQuests,
+        List<SkillSnapshot>? Skills = null);
 
     private sealed record StatBlockSnapshot(
         int MaxHp, int Attack, int Defense, int Speed, int MagicPower,
         float CritChance, float CritMultiplier);
 
     private sealed record InventorySnapshot(
-        Guid Id, string Name, int Slot, int Rarity, int Bonus, string Emoji);
+        Guid Id, string Name, int Slot, int Rarity, int Bonus, string Emoji,
+        string ItemTypeId = "", int Quantity = 1);
+
+    private sealed record SkillSnapshot(string Id, int Rank);
 
     private sealed record QuestStateSnapshot(
         Guid QuestId, int Progress, bool Completed);

@@ -15,13 +15,14 @@ public sealed class CombatBalanceSimulationTests
     public CombatBalanceSimulationTests(ITestOutputHelper output) => _output = output;
 
     [Fact]
-    public void ProgressionCurveMatchesTheCubicMilestonesAndKeepsStartingLevelRequirement()
+    public void ProgressionCurveMatchesRoundedGrowthMilestonesAndKeepsStartingLevelRequirement()
     {
         Assert.Equal(420, ProgressionBalance.ExperienceForNextLevel(1));
         Assert.Equal(420, ProgressionBalance.TotalExperienceForLevel(2));
-        Assert.Equal(12_900, ProgressionBalance.TotalExperienceForLevel(6));
-        Assert.Equal(59_940, ProgressionBalance.TotalExperienceForLevel(10));
-        Assert.Equal(5_467_440, ProgressionBalance.TotalExperienceForLevel(45));
+        Assert.Equal(3_011, ProgressionBalance.TotalExperienceForLevel(6));
+        Assert.Equal(8_048, ProgressionBalance.TotalExperienceForLevel(10));
+        Assert.Equal(3_417_325, ProgressionBalance.TotalExperienceForLevel(45));
+        Assert.Equal(615_559, ProgressionBalance.ExperienceForNextLevel(45));
     }
 
     [Fact]
@@ -61,10 +62,12 @@ public sealed class CombatBalanceSimulationTests
                 _output.WriteLine(
                     $"Normal {characterClass,-7} Lv{scenario.PlayerLevel,2}: win={result.WinRate:P1}, " +
                     $"turns={result.AverageTurns:F2}, duration={result.AverageDurationSeconds:F1}s, " +
-                    $"damage={result.AverageDamageReceived:F1}, " +
-                    $"crit={result.CriticalRate:P1}, XP/h={result.XpPerHour:F0}, " +
+                    $"damage={result.AverageDamageReceived:F1}, HP-left={result.AverageHpRemainingOnVictory:F1}, " +
+                    $"crit={result.CriticalRate:P1} (expected {result.ExpectedCriticalRate:P1}, " +
+                    $"delta {result.CriticalRateDifference:+0.0%;-0.0%;0.0%}), XP/h={result.XpPerHour:F0}, " +
                     $"fights/level={result.FightsPerLevel:F2}, level-min={result.MinutesPerLevel:F2}, " +
-                    $"drops={result.DropRate:P1}, gold/h={result.GoldPerHour:F0}");
+                    $"drops={result.DropRate:P1} (expected {result.ExpectedDropRate:P1}), " +
+                    $"attempts/win={result.AttemptsPerWin:F2}, gold/h={result.GoldPerHour:F0}");
             }
 
             var classAverageWinRate = classWinRates.Average();
@@ -83,20 +86,27 @@ public sealed class CombatBalanceSimulationTests
             foreach (var characterClass in Enum.GetValues<CharacterClass>())
             {
                 var seed = 20300101 + (int)characterClass * 100_000 + boss.RequiredLevel;
+                var bossStats = CombatRules.ScaleBossForClass(
+                    boss.BossHp, boss.BossAttack, boss.RequiredLevel, characterClass);
                 var result = Simulate(characterClass, boss.RequiredLevel, boss.RequiredLevel,
-                    boss.BossHp, boss.BossAttack, BattlesPerScenario, seed, boss: true, bossXp: boss.XpReward);
+                    bossStats.MaxHp, bossStats.Attack, BattlesPerScenario, seed, boss: true, bossXp: boss.XpReward);
                 var repeated = Simulate(characterClass, boss.RequiredLevel, boss.RequiredLevel,
-                    boss.BossHp, boss.BossAttack, BattlesPerScenario, seed, boss: true, bossXp: boss.XpReward);
+                    bossStats.MaxHp, bossStats.Attack, BattlesPerScenario, seed, boss: true, bossXp: boss.XpReward);
                 Assert.Equal(result, repeated);
                 Assert.Equal(BattlesPerScenario, result.Battles);
                 Assert.InRange(result.WinRate, 0, 1);
+                Assert.InRange(result.WinRate, 0.60, 0.85);
                 winRates.Add(result.WinRate);
 
                 _output.WriteLine(
                     $"Boss {boss.BossName,-18} {characterClass,-7} Lv{boss.RequiredLevel,2}: " +
                     $"win={result.WinRate:P1}, turns={result.AverageTurns:F2}, " +
                     $"duration={result.AverageDurationSeconds:F1}s, " +
-                    $"damage={result.AverageDamageReceived:F1}, crit={result.CriticalRate:P1}, " +
+                    $"damage={result.AverageDamageReceived:F1}, " +
+                    $"HP-left={result.AverageHpRemainingOnVictory:F1}, " +
+                    $"crit={result.CriticalRate:P1} (expected {result.ExpectedCriticalRate:P1}, " +
+                    $"delta {result.CriticalRateDifference:+0.0%;-0.0%;0.0%}), " +
+                    $"attempts/win={result.AttemptsPerWin:F2}, " +
                     $"XP/h={result.XpPerHour:F0}, gold/h={result.GoldPerHour:F0}");
             }
 
@@ -148,6 +158,7 @@ public sealed class CombatBalanceSimulationTests
         var totalTurns = 0L;
         var totalCriticalHits = 0L;
         var totalDamageReceived = 0L;
+        var totalHpRemainingOnVictory = 0L;
         var totalExperience = 0L;
         var totalGold = 0L;
         var drops = 0;
@@ -190,6 +201,7 @@ public sealed class CombatBalanceSimulationTests
             if (currentEnemyHp > 0) continue;
 
             wins++;
+            totalHpRemainingOnVictory += currentHp;
             var xp = boss
                 ? bossXp
                 : CombatRules.NormalExperienceReward(playerLevel, enemyLevel, random.NextDouble());
@@ -213,10 +225,16 @@ public sealed class CombatBalanceSimulationTests
         var minutesPerLevel = fightsPerLevel * averageSeconds / 60;
         var criticalRate = totalTurns == 0 ? 0 : totalCriticalHits / (double)totalTurns;
         var dropRate = wins == 0 ? 0 : drops / (double)wins;
+        var expectedCriticalRate = CombatRules.EffectiveCriticalChance(stats.CritChance);
+        var expectedDropRate = boss ? 0 : 0.45;
+        var attemptsPerWin = winRate == 0 ? double.PositiveInfinity : 1 / winRate;
 
         return new SimulationResult(battleCount, winRate, averageTurns,
-            averageSeconds, totalDamageReceived / (double)battleCount, criticalRate,
-            experiencePerHour, fightsPerLevel, minutesPerLevel, dropRate, goldPerHour);
+            averageSeconds, totalDamageReceived / (double)battleCount,
+            wins == 0 ? 0 : totalHpRemainingOnVictory / (double)wins,
+            criticalRate, expectedCriticalRate, criticalRate - expectedCriticalRate,
+            experiencePerHour, fightsPerLevel, minutesPerLevel,
+            dropRate, expectedDropRate, attemptsPerWin, goldPerHour);
     }
 
     private static Enemy CreateEnemy(string name, int level) => new()
@@ -235,10 +253,15 @@ public sealed class CombatBalanceSimulationTests
         double AverageTurns,
         double AverageDurationSeconds,
         double AverageDamageReceived,
+        double AverageHpRemainingOnVictory,
         double CriticalRate,
+        double ExpectedCriticalRate,
+        double CriticalRateDifference,
         double XpPerHour,
         double FightsPerLevel,
         double MinutesPerLevel,
         double DropRate,
+        double ExpectedDropRate,
+        double AttemptsPerWin,
         double GoldPerHour);
 }

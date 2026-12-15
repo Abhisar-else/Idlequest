@@ -56,7 +56,7 @@ public sealed record FeedCompanionRequest(string CompanionId, string MaterialId,
 
 public sealed record CompanionActiveRequest(string CompanionId, bool Active);
 
-public sealed record ItemActionRequest(Guid ItemId);
+public sealed record ItemActionRequest(Guid ItemId, int Quantity = 1);
 
 public sealed record CraftRequest(string RecipeId);
 

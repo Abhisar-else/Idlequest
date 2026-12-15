@@ -24,14 +24,19 @@ public sealed class SeedDataHostedService : IHostedService
         using var scope = _sp.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IdleQuestDbContext>();
         await db.Database.EnsureCreatedAsync(ct);
+        await InventorySchemaMigration.ApplyAsync(db, ct);
 
         var migratedPlayers = 0;
         foreach (var player in await db.Players.ToListAsync(ct))
-            if (player.NormalizeProgressionBalance()) migratedPlayers++;
+        {
+            var progressionChanged = player.NormalizeProgressionBalance();
+            var inventoryChanged = player.NormalizeInventoryStacks();
+            if (progressionChanged || inventoryChanged) migratedPlayers++;
+        }
         if (migratedPlayers > 0)
         {
             await db.SaveChangesAsync(ct);
-            _log.LogInformation("Migrated {PlayerCount} player progression records to the balanced progression curve.",
+            _log.LogInformation("Migrated {PlayerCount} player records to the current progression and inventory formats.",
                 migratedPlayers);
         }
 
@@ -56,6 +61,34 @@ public sealed class SeedDataHostedService : IHostedService
                 MakeEnemy("Young Drake", "🐉", 4, 28, new StatBlock(320, 40, 28, 18, 24, 0.07f, 1.7f)));
             await db.SaveChangesAsync(ct);
             _log.LogInformation("Seeded enemies.");
+        }
+
+        var additionalEnemies = new[]
+        {
+            MakeEnemy("Moss Sprite", "🧚", 1, 2, new StatBlock(52, 12, 8, 14, 16, 0.08f, 1.4f),
+                Guid.Parse("17000000-0000-4000-8000-000000000001")),
+            MakeEnemy("Moon Bat", "🦇", 1, 3, new StatBlock(60, 15, 7, 18, 5, 0.10f, 1.45f),
+                Guid.Parse("17000000-0000-4000-8000-000000000002")),
+            MakeEnemy("Vampire Thrall", "🧛", 2, 10, new StatBlock(145, 24, 14, 16, 20, 0.09f, 1.55f),
+                Guid.Parse("17000000-0000-4000-8000-000000000003")),
+            MakeEnemy("Blood Crow", "🐦‍⬛", 2, 11, new StatBlock(128, 26, 12, 22, 12, 0.11f, 1.5f),
+                Guid.Parse("17000000-0000-4000-8000-000000000004")),
+            MakeEnemy("Crypt Vampire", "🧛‍♂️", 3, 16, new StatBlock(240, 34, 22, 18, 28, 0.11f, 1.6f),
+                Guid.Parse("17000000-0000-4000-8000-000000000005")),
+            MakeEnemy("Bone Knight", "💀", 3, 18, new StatBlock(265, 38, 30, 10, 12, 0.08f, 1.55f),
+                Guid.Parse("17000000-0000-4000-8000-000000000006")),
+            MakeEnemy("Frost Wyrm", "🐉", 4, 29, new StatBlock(390, 48, 34, 20, 30, 0.09f, 1.7f),
+                Guid.Parse("17000000-0000-4000-8000-000000000007")),
+            MakeEnemy("Nightmare Harpy", "🦅", 4, 30, new StatBlock(350, 45, 24, 26, 22, 0.12f, 1.65f),
+                Guid.Parse("17000000-0000-4000-8000-000000000008"))
+        };
+        var knownEnemyIds = (await db.Enemies.Select(enemy => enemy.Id).ToListAsync(ct)).ToHashSet();
+        var missingEnemies = additionalEnemies.Where(enemy => !knownEnemyIds.Contains(enemy.Id)).ToList();
+        if (missingEnemies.Count > 0)
+        {
+            db.Enemies.AddRange(missingEnemies);
+            await db.SaveChangesAsync(ct);
+            _log.LogInformation("Added {EnemyCount} themed zone enemies.", missingEnemies.Count);
         }
 
         if (!await db.Items.AnyAsync(ct))
@@ -196,10 +229,10 @@ public sealed class SeedDataHostedService : IHostedService
         }
     }
 
-    private static Enemy MakeEnemy(string name, string emoji, int zoneId, int level, StatBlock stats) =>
+    private static Enemy MakeEnemy(string name, string emoji, int zoneId, int level, StatBlock stats, Guid? id = null) =>
         new()
         {
-            Id = Guid.NewGuid(),
+            Id = id ?? Guid.NewGuid(),
             Name = name,
             Emoji = emoji,
             ZoneId = zoneId,

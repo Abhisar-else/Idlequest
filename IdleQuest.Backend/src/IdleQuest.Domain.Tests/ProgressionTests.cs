@@ -48,6 +48,218 @@ public sealed class ProgressionTests
     }
 
     [Fact]
+    public void InventoryPickup_MergesMatchingItemsButSeparatesDifferentTypeAndRarity()
+    {
+        var player = CreatePlayer();
+        var first = CreateWeapon("Iron Sword", ItemRarity.Common);
+        first.ItemTypeId = "catalog:iron-sword";
+        player.AddInventoryItem(first);
+
+        var same = CreateWeapon("Iron Sword", ItemRarity.Common);
+        same.ItemTypeId = "catalog:iron-sword";
+        Assert.Same(first, player.AddInventoryItem(same));
+        Assert.Equal(2, first.Quantity);
+
+        var differentType = CreateWeapon("Iron Sword", ItemRarity.Common);
+        differentType.ItemTypeId = "quest:iron-sword";
+        player.AddInventoryItem(differentType);
+
+        var differentRarity = CreateWeapon("Iron Sword", ItemRarity.Rare);
+        differentRarity.ItemTypeId = "catalog:iron-sword";
+        player.AddInventoryItem(differentRarity);
+
+        Assert.Equal(3, player.Inventory.Count(item => item.Name == "Iron Sword"));
+        Assert.Equal(2, player.Inventory.Single(item => item.ItemTypeId == "catalog:iron-sword" &&
+            item.Rarity == ItemRarity.Common).Quantity);
+    }
+
+    [Fact]
+    public void InventoryStack_UpgradeSplitsOneCopyAndKeepsTheRestUnchanged()
+    {
+        var player = CreatePlayer();
+        player.Gold = 10_000;
+        var stack = CreateWeapon("Stacked Sword", ItemRarity.Common);
+        stack.ItemTypeId = "catalog:stacked-sword";
+        player.AddInventoryItem(stack);
+        player.AddInventoryItem(new InventoryEntry
+        {
+            Id = Guid.NewGuid(), ItemTypeId = stack.ItemTypeId, Name = stack.Name,
+            Slot = stack.Slot, Rarity = stack.Rarity, Bonus = stack.Bonus, Emoji = stack.Emoji
+        });
+
+        var upgradedId = player.UpgradeItem(stack.Id);
+
+        Assert.Equal(1, stack.Quantity);
+        Assert.Equal(1, player.FindInventory(upgradedId)!.Quantity);
+        Assert.Equal(0, player.ItemUpgradeLevel(stack.Id));
+        Assert.Equal(1, player.ItemUpgradeLevel(upgradedId));
+        Assert.Equal(5, stack.Bonus);
+        Assert.True(player.FindInventory(upgradedId)!.Bonus > stack.Bonus);
+    }
+
+    [Fact]
+    public void InventoryStack_UpgradeNeedsRoomToSplitWithoutSpendingGold()
+    {
+        var player = CreatePlayer();
+        player.Gold = 10_000;
+        var stack = CreateWeapon("Capacity Stack", ItemRarity.Common);
+        stack.ItemTypeId = "catalog:capacity-stack";
+        player.AddInventoryItem(stack, 2);
+        for (var index = 0; index < Player.InventoryCapacity - 1; index++)
+        {
+            var unique = CreateWeapon($"Capacity {index}", ItemRarity.Common);
+            unique.ItemTypeId = $"test:capacity-{index}";
+            player.AddInventoryItem(unique);
+        }
+
+        Assert.Equal(Player.InventoryCapacity, player.OccupiedInventorySlots);
+        Assert.Throws<DomainException>(() => player.UpgradeItem(stack.Id));
+        Assert.Equal(10_000, player.Gold);
+        Assert.Equal(2, stack.Quantity);
+    }
+
+    [Fact]
+    public void InventoryStack_DifferentEnchantmentsRemainSeparate()
+    {
+        var player = CreatePlayer();
+        var fire = CreateWeapon("Enchanted Sword", ItemRarity.Rare);
+        fire.ItemTypeId = "catalog:enchanted-sword";
+        var shadow = CreateWeapon("Enchanted Sword", ItemRarity.Rare);
+        shadow.ItemTypeId = fire.ItemTypeId;
+        player.Skills.Add(new SkillEntry { Id = $"enchantment:{fire.Id}:fire", Rank = 1 });
+        player.Skills.Add(new SkillEntry { Id = $"enchantment:{shadow.Id}:shadow", Rank = 1 });
+
+        player.AddInventoryItem(fire);
+        player.AddInventoryItem(shadow);
+
+        Assert.Equal(1, fire.Quantity);
+        Assert.Equal(1, shadow.Quantity);
+        Assert.Equal(2, player.Inventory.Count(item => item.ItemTypeId == fire.ItemTypeId));
+    }
+
+    [Fact]
+    public void EnchantingOneCopy_SplitsTheStackAndKeepsTheOtherCopyUnenchanted()
+    {
+        var player = CreatePlayer();
+        player.Gold = 10_000;
+        player.AddMaterial("fire-essence", 3);
+        var stack = CreateWeapon("Enchantment Stack", ItemRarity.Rare);
+        stack.ItemTypeId = "catalog:enchantment-stack";
+        player.AddInventoryItem(stack, 2);
+
+        player.EnchantWeapon(stack.Id, "fire");
+
+        Assert.Equal(1, stack.Quantity);
+        Assert.Null(player.GetEnchantment(stack.Id));
+        var enchanted = Assert.Single(player.Inventory, item => player.GetEnchantment(item.Id) == "fire");
+        Assert.Equal(1, enchanted.Quantity);
+        Assert.Equal(0, player.MaterialQuantity("fire-essence"));
+    }
+
+    [Fact]
+    public void CraftingConsumesRequiredMaterialsAndStacksMatchingRecipeOutputs()
+    {
+        var player = CreatePlayer();
+        player.Gold = 10_000;
+        player.AddMaterial("shadow-essence", 21);
+        player.AddMaterial("iron-ore", 11);
+        var recipe = ProgressionCatalog.FindRecipe("shadowfang-sword")!;
+
+        player.Craft(recipe);
+        player.Craft(recipe);
+
+        Assert.Equal(1, player.MaterialQuantity("shadow-essence"));
+        Assert.Equal(1, player.MaterialQuantity("iron-ore"));
+        var crafted = Assert.Single(player.Inventory, item => item.ItemTypeId == "recipe:shadowfang-sword");
+        Assert.Equal(2, crafted.Quantity);
+    }
+
+    [Fact]
+    public void InventoryStack_EquipSplitsOneCopyAndUnequipMergesItBack()
+    {
+        var player = CreatePlayer();
+        var stack = CreateWeapon("Stacked Sword", ItemRarity.Common);
+        stack.ItemTypeId = "catalog:equip-stack";
+        player.AddInventoryItem(stack);
+        player.AddInventoryItem(new InventoryEntry
+        {
+            Id = Guid.NewGuid(), ItemTypeId = stack.ItemTypeId, Name = stack.Name,
+            Slot = stack.Slot, Rarity = stack.Rarity, Bonus = stack.Bonus, Emoji = stack.Emoji
+        });
+
+        player.Equip(stack.Id);
+        var equippedId = player.Equipment.WeaponId;
+
+        Assert.NotEqual(stack.Id, equippedId);
+        Assert.Equal(1, stack.Quantity);
+        Assert.Equal(1, player.FindInventory(equippedId!.Value)!.Quantity);
+        Assert.Equal(2, player.Inventory.Where(item => item.ItemTypeId == stack.ItemTypeId)
+            .Sum(item => item.Quantity));
+
+        player.Unequip(ItemSlot.Weapon);
+
+        var restored = Assert.Single(player.Inventory, item => item.ItemTypeId == stack.ItemTypeId);
+        Assert.Equal(2, restored.Quantity);
+    }
+
+    [Fact]
+    public void SalvageSellAndDrop_RemoveOnlyRequestedStackQuantity()
+    {
+        var player = CreatePlayer();
+        var stack = CreateWeapon("Common Stack", ItemRarity.Common);
+        stack.ItemTypeId = "catalog:common-stack";
+        player.AddInventoryItem(stack, 3);
+
+        var materials = player.SalvageItem(stack.Id, 1);
+        Assert.Equal(1, materials["iron-ore"]);
+        Assert.Equal(2, stack.Quantity);
+
+        var gold = player.SellItem(stack.Id, 1);
+        Assert.Equal(20, gold);
+        Assert.Equal(1, stack.Quantity);
+
+        player.DropItem(stack.Id, 1);
+        Assert.Null(player.FindInventory(stack.Id));
+        Assert.Throws<DomainException>(() => player.DropItem(stack.Id, 1));
+    }
+
+    [Fact]
+    public void FusionConsumesTheRequestedCopiesFromOneStack()
+    {
+        var player = CreatePlayer();
+        player.Gold = 100_000;
+        var stack = CreateWeapon("Fusion Sword", ItemRarity.Common);
+        stack.ItemTypeId = "catalog:fusion-sword";
+        player.AddInventoryItem(stack, 3);
+
+        var preview = player.PreviewWeaponFusion([stack.Id, stack.Id, stack.Id]);
+        Assert.Equal(3, preview.RequiredCount);
+
+        var (result, _) = player.FuseWeapons([stack.Id, stack.Id, stack.Id]);
+
+        Assert.Null(player.FindInventory(stack.Id));
+        Assert.Contains(result, player.Inventory);
+    }
+
+    [Fact]
+    public void LegacyInventoryNormalizationMergesOnlyUnchangedIdenticalRows()
+    {
+        var player = CreatePlayer();
+        var first = CreateWeapon("Old Sword", ItemRarity.Common);
+        var second = CreateWeapon("Old Sword", ItemRarity.Common);
+        var upgraded = CreateWeapon("Old Sword", ItemRarity.Common);
+        upgraded.Bonus++;
+        player.Inventory.AddRange([first, second, upgraded]);
+
+        Assert.True(player.NormalizeInventoryStacks());
+
+        Assert.Contains(player.Inventory, item => item.Name == "Old Sword" && item.Bonus == 5 && item.Quantity == 2);
+        Assert.Equal(1, upgraded.Quantity);
+        Assert.Equal(2, player.Inventory.Count(item => item.Name == "Old Sword"));
+        Assert.False(player.NormalizeInventoryStacks());
+    }
+
+    [Fact]
     public void FuseWeapons_RejectsEquippedWeapon()
     {
         var player = CreatePlayer();
@@ -140,15 +352,15 @@ public sealed class ProgressionTests
     }
 
     [Fact]
-    public void GainExperience_CanCrossMultipleCubicLevelThresholds()
+    public void GainExperience_CanCrossMultipleRoundedGrowthThresholds()
     {
         var player = CreatePlayer();
 
         player.GainExperience(1_760);
 
-        Assert.Equal(3, player.Level);
-        Assert.Equal(200, player.Experience);
-        Assert.Equal(2_220, player.ExperienceToNext);
+        Assert.Equal(4, player.Level);
+        Assert.Equal(258, player.Experience);
+        Assert.Equal(692, player.ExperienceToNext);
     }
 
     [Fact]
@@ -173,8 +385,8 @@ public sealed class ProgressionTests
         Assert.True(player.NormalizeProgressionBalance());
 
         Assert.Equal(5, player.Level);
-        Assert.Equal(2_730, player.Experience);
-        Assert.Equal(5_460, player.ExperienceToNext);
+        Assert.Equal(408, player.Experience);
+        Assert.Equal(817, player.ExperienceToNext);
         Assert.Equal(88, player.CurrentHp);
         Assert.False(player.NormalizeProgressionBalance());
     }

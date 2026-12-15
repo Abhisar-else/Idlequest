@@ -1,14 +1,12 @@
 # IdleQuest
 
-Idle RPG with a **.NET 8** backend (clean architecture: Domain → Application → Infrastructure → API) and a **vanilla front-end** (`index.html` + Tailwind) in the repo root.
+Idle RPG with a **.NET 8** backend (clean architecture: Domain → Application → Infrastructure → API) and a **vanilla front-end** (`IdleQuest.Backend/src/IdleQuest.API/wwwroot/index.html` + Tailwind).
 
 ---
 
 ## Repository layout
 
 ```
-├── index.html                 # UI (client-side demo state; not wired to API by default)
-├── api-client.js              # Browser helper `idleQuestApi` for REST calls (set API_BASE_URL)
 ├── IdleQuest.Backend/
 │   ├── IdleQuest.sln
 │   ├── global.json            # SDK: .NET 8 (roll-forward)
@@ -124,13 +122,14 @@ Base URL example: `http://localhost:5098/api` (adjust to your run output).
 | GET | `/inventory` | Bearer |
 | POST | `/inventory/equip/{itemId}` | Bearer |
 | DELETE | `/inventory/equip/{slot}` | `slot` = `weapon` or `armor` |
-| POST | `/inventory/{itemId}/sell` | Bearer |
+| POST | `/inventory/{itemId}/sell?quantity=2` | Bearer; `quantity` defaults to 1 |
+| POST | `/inventory/{itemId}/drop?quantity=2` | Bearer; `quantity` defaults to 1 |
 | POST | `/inventory/fusion/preview` | Bearer; body `{ "itemIds": [...] }` |
 | POST | `/inventory/fusion` | Bearer; body `{ "itemIds": [...] }` |
 | GET | `/progression` | Bearer |
 | POST | `/progression/craft` | Bearer; body `{ "recipeId": "..." }` |
 | POST | `/progression/upgrade` | Bearer; body `{ "itemId": "..." }` |
-| POST | `/progression/salvage` | Bearer; body `{ "itemId": "..." }` |
+| POST | `/progression/salvage` | Bearer; body `{ "itemId": "...", "quantity": 1 }` |
 | POST | `/progression/companions/feed` | Bearer; body `{ "companionId": "...", "materialId": "...", "quantity": 1 }` |
 | POST | `/progression/companions/active` | Bearer; body `{ "companionId": "...", "active": true }` |
 | POST | `/progression/enchant` | Bearer; body `{ "itemId": "...", "enchantmentId": "holy" }` |
@@ -138,16 +137,6 @@ Base URL example: `http://localhost:5098/api` (adjust to your run output).
 | GET | `/story` | Bearer |
 | POST | `/story/intro-seen` | Bearer |
 | POST | `/story/chapters/{chapterId}/open` | Bearer |
-
-### Tests
-
-```bash
-cd IdleQuest.Backend
-dotnet test IdleQuest.sln
-```
-
-The domain test project covers progression catalogs, Shadow Raven gold scaling,
-upgrade limits, fusion item protection, and collection bonuses.
 | GET | `/quests/available` | Bearer |
 | POST | `/quests/{id}/accept` | Bearer |
 | POST | `/quests/{id}/complete` | Bearer |
@@ -165,6 +154,36 @@ upgrade limits, fusion item protection, and collection bonuses.
 | POST | `/saves/{slot}` | Slot enum name: `Auto`, `Manual1`, … |
 | POST | `/saves/{slot}/load` | Bearer |
 
+### Tests
+
+```bash
+cd IdleQuest.Backend
+dotnet test IdleQuest.sln
+```
+
+The domain test project covers progression catalogs, Shadow Raven gold scaling,
+upgrade limits, fusion item protection, collection bonuses, and inventory stack operations.
+
+---
+
+## Progression and combat balance
+
+XP to the next level starts at 420 and grows by 18% each level, rounding each new threshold up to the next whole XP. Excess XP carries across level ups. Existing saves keep their level and their fractional progress toward the next level when the old threshold is migrated. The full level 1–45 XP and base-stat table is in [`IdleQuest.Backend/docs/progression-levels-1-45.csv`](IdleQuest.Backend/docs/progression-levels-1-45.csv).
+
+Warriors gain 14 HP, 4 attack, and 2 defense per level. Mages gain 14 HP, 2 attack, 1 defense, and 4 magic power; their magic power also provides a small arcane ward in combat. Rogues gain 10 HP, 4 attack, 1 defense, and 2 speed; speed improves evasion and auto-attack cadence. Normal enemy HP and attack scale against interpolated player-level targets. New vampire, bat, sprite, skeleton, wyrm, and harpy encounters are seeded into the existing zones without removing prior enemies.
+
+The deterministic combat audit runs 10,000 simulations per tested class and encounter band. It reports win rate, turns, fight duration, damage taken, HP remaining after wins, expected and observed critical rates, expected and observed drops, XP and gold rates, fights and minutes per level, and estimated attempts per victory. Boss HP and attack receive small class and level adjustments; the live dungeon service uses the same rule as the simulation. Current seeded boss win rates are 60.8–80.6% per class, with 68.2–73.7% average win rates per boss. Results are emitted by `CombatBalanceSimulationTests` with detailed test output. Normal-fight assertions check the class-average band and report individual class outcomes.
+
+## Inventory stacks
+
+Inventory entries carry a stable `ItemTypeId` and positive `Quantity`. Pickup, shop, loot, crafted rewards, saves, and fusion use the same stack-aware domain operation. A stack matches only when its type identifier, name, category, rarity, bonus, emoji, and item-specific upgrade/enchantment/property skills match. Legacy rows receive a deterministic fallback key built from their full stored properties; startup merges only rows with matching keys and matching item skills. Equipped rows remain separate.
+
+Equipping from a stack splits one copy into its own equipped entry. Unequipping compacts identical unequipped copies back together. Upgrade and enchant actions split one copy first. Use consumes one consumable, while salvage, sell, drop, and fusion validate and consume the requested count. Upgraded or enchanted weapons are excluded from fusion so their per-item properties cannot be discarded. The 24-slot display counts occupied unequipped stacks; equipped items do not use an inventory slot. Crafting materials already use a quantity field in player skills and remain displayed as material stacks.
+
+Existing SQLite databases receive additive, idempotent columns for item type, quantity, and the player concurrency revision. Existing inventory rows are retained and default to quantity 1 before safe grouping. Saved-game versions 1 and 2 remain readable; version 3 stores stack metadata and player skills. A player revision is checked on each update so overlapping reward or inventory writes cannot silently overwrite a newer stack count.
+
+The inventory cards show a quantity badge only for stacks larger than one, expose quantity in the item details, and support quantity-aware sell, salvage, drop, and multi-copy fusion. `characters.svg` contains original pixel-style Warrior, Mage, and Rogue sprites; existing item artwork in `items.svg` and existing monster art are preserved.
+
 ### SignalR (server → client) — current wiring
 
 | Event | When |
@@ -181,9 +200,9 @@ upgrade limits, fusion item protection, and collection bonuses.
 
 ## Front-end and `api-client.js`
 
-`api-client.js` exposes a global **`idleQuestApi`** object (no bundler). Set **`idleQuestApi.API_BASE_URL`** to match your API (scheme + host + port + `/api`).
+The API serves the playable UI from `IdleQuest.Backend/src/IdleQuest.API/wwwroot/index.html`; it uses the same-origin API routes and the current game endpoints. `js/api-client.js` remains an optional helper for other pages and exposes the global **`idleQuestApi`** object (no bundler). Set **`idleQuestApi.API_BASE_URL`** to match your API (scheme + host + port + `/api`).
 
-The stock **`index.html`** is a self-contained demo and is **not** automatically connected to the API. To integrate, load `api-client.js` and call the API from your own script (or a separate page) using the same origin/CORS rules as in `appsettings.json` → `AllowedOrigins`.
+For another page, load `js/api-client.js` and call the API using the same origin/CORS rules as in `appsettings.json` → `AllowedOrigins`.
 
 ### Example: login (fetch)
 

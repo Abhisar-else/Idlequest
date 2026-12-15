@@ -10,7 +10,9 @@ public sealed record InventoryItemDto(
     string Emoji,
     string? Enchantment = null,
     string? EnchantmentEffect = null,
-    string? DisplayName = null);
+    string? DisplayName = null,
+    int Quantity = 1,
+    string? ItemTypeId = null);
 
 public sealed record EquippedDto(InventoryItemDto? Weapon, InventoryItemDto? Armor);
 

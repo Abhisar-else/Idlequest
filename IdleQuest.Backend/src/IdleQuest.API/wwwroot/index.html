@@ -17,6 +17,8 @@
         .stat-bar { height: 18px; background: #334155; border: 2px solid #eab308; position: relative; overflow: hidden; }
         .stat-fill { height: 100%; background: linear-gradient(90deg, #eab308, #f59e0b); transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
         .character-avatar { width: 120px; height: 120px; background: linear-gradient(135deg, #78350f, #451a03); border: 6px solid #eab308; display: flex; align-items: center; justify-content: center; font-size: 52px; box-shadow: inset 0 0 30px rgba(0,0,0,0.6); }
+        .class-sprite { width: 1em; height: 1em; image-rendering: pixelated; flex: 0 0 auto; }
+        .character-avatar .class-sprite { width: 76px; height: 76px; }
         .log-entry { animation: logPop 0.4s ease forwards; }
         @keyframes logPop { 0% { opacity:0; transform:translateY(15px); } 100% { opacity:1; transform:translateY(0); } }
         .zone-card { transition: all 0.2s cubic-bezier(0.4,0,0.2,1); }
@@ -250,6 +252,7 @@
         }
         @media (max-width: 640px) {
             .character-avatar { width: 88px; height: 88px; font-size: 40px; }
+            .character-avatar .class-sprite { width: 58px; height: 58px; }
             #toast { left: 12px; right: 12px; bottom: calc(88px + env(safe-area-inset-bottom)); }
         }
     </style>
@@ -294,9 +297,9 @@
                     class="w-full bg-zinc-800 border-2 border-amber-700 text-amber-100 px-4 py-3 text-xs outline-none focus:border-amber-400">
                 <select id="reg-class"
                     class="w-full bg-zinc-800 border-2 border-amber-700 text-amber-100 px-4 py-3 text-xs outline-none focus:border-amber-400">
-                    <option value="Warrior">⚔️ WARRIOR</option>
-                    <option value="Mage">🔥 MAGE</option>
-                    <option value="Rogue">🗡️ ROGUE</option>
+                    <option value="Warrior">🧑‍⚔️ WARRIOR</option>
+                    <option value="Mage">🧙 MAGE</option>
+                    <option value="Rogue">🥷 ROGUE</option>
                 </select>
             </div>
             <button onclick="doRegister()" id="reg-btn"
@@ -359,7 +362,7 @@
         <div class="hidden lg:flex w-72 flex-shrink-0 bg-zinc-950 border-r-4 border-amber-400 p-5 flex-col">
             <div class="pixel-border bg-zinc-900 p-4 mb-6">
                 <div class="flex justify-center mb-3">
-                    <div id="avatar" class="character-avatar text-6xl flex items-center justify-center">🛡️</div>
+                    <div id="avatar" class="character-avatar text-6xl flex items-center justify-center">🧑‍⚔️</div>
                 </div>
                 <div class="text-center">
                     <div id="hero-name" class="text-xl font-bold text-amber-200 w-full text-center">HERO</div>
@@ -498,8 +501,8 @@
                         <div id="combat-stage" class="combat-stage rounded-2xl border border-zinc-700 p-4">
                             <div class="combat-stage-grid grid grid-cols-[1fr_auto_1fr] items-end gap-3 h-full">
                                 <div class="flex flex-col items-center justify-end">
-                                    <div id="combat-hero" class="combat-actor combat-hero-actor">
-                                        <span class="combat-fighter combat-float text-5xl sm:text-7xl">🛡️</span>
+                                <div id="combat-hero" class="combat-actor combat-hero-actor">
+                                        <span class="combat-fighter combat-float text-5xl sm:text-7xl"><svg class="class-sprite" aria-hidden="true"><use href="/characters.svg#warrior"></use></svg></span>
                                     </div>
                                     <div id="combat-hero-name" class="text-[9px] text-amber-300 mt-2">HERO</div>
                                 </div>
@@ -855,10 +858,8 @@ function updateUI() {
     document.getElementById('hero-name').textContent     = (p.heroName || 'HERO').toUpperCase();
     document.getElementById('hero-name-big').textContent = (p.heroName || 'HERO').toUpperCase();
 
-    const classEmojis = { Warrior: '🛡️', Mage: '🔥', Rogue: '🗡️' };
-    const emoji = classEmojis[p.class] || '🛡️';
-    document.getElementById('avatar').innerHTML    = emoji;
-    document.getElementById('hero-emoji').innerHTML = emoji;
+    document.getElementById('avatar').innerHTML = classSpriteMarkup(p.class, 'class-sprite');
+    document.getElementById('hero-emoji').innerHTML = classSpriteMarkup(p.class, 'class-sprite w-full h-full p-2');
     document.getElementById('class-name').textContent     = (p.class || 'WARRIOR').toUpperCase();
     document.getElementById('hero-class-big').textContent = (p.class || 'WARRIOR').toUpperCase();
 
@@ -902,16 +903,24 @@ function updateUI() {
 
 }
 
+const classSpriteIds = { Warrior: 'warrior', Mage: 'mage', Rogue: 'rogue' };
+
+function classSpriteMarkup(characterClass, className = 'class-sprite') {
+    const symbol = classSpriteIds[characterClass] || classSpriteIds.Warrior;
+    return `<svg class="${className}" viewBox="0 0 32 32" role="img" aria-label="${characterClass || 'Warrior'} character"><use href="/characters.svg#${symbol}"></use></svg>`;
+}
+
 function setCombatStageGlyph(actorId, glyph) {
     const actor = document.getElementById(actorId);
     const sprite = actor?.querySelector('.combat-fighter');
-    if (sprite) sprite.textContent = glyph;
+    if (!sprite) return;
+    if (classSpriteIds[glyph]) sprite.innerHTML = classSpriteMarkup(glyph);
+    else sprite.textContent = glyph;
 }
 
 function renderCombatStage() {
     if (!player) return;
-    const classEmojis = { Warrior: '🛡️', Mage: '🔥', Rogue: '🗡️' };
-    setCombatStageGlyph('combat-hero', classEmojis[player.class] || '🛡️');
+    setCombatStageGlyph('combat-hero', player.class || 'Warrior');
     document.getElementById('combat-hero-name').textContent =
         (player.heroName || player.username || 'HERO').toUpperCase();
 
@@ -1464,7 +1473,7 @@ function renderProgression() {
     }
 
     const materialText = materials.map(material =>
-        `<span class="bg-zinc-800 border border-zinc-700 px-2 py-1 rounded">${material.emoji} ${material.name}: <b class="text-amber-300">${material.quantity}</b></span>`
+        `<span class="bg-zinc-800 border border-zinc-700 px-2 py-1 rounded" title="${material.quantity} ${material.name} stored as a crafting stack">${material.emoji} ${material.name} ${material.quantity > 1 ? `<b class="rounded-full bg-amber-400 px-2 py-0.5 text-black">×${material.quantity}</b>` : ''}</span>`
     ).join('');
 
     const companionCards = companions.map(companion => {
@@ -1685,11 +1694,12 @@ function renderInventory() {
     }
 
     const inv = inventoryData.items || [];
-    document.getElementById('inv-slots').textContent = `${inv.length} / 24 SLOTS`;
+    const equipped = inventoryData.equipped || {};
+    const occupiedSlots = inv.filter(item => item.id !== equipped.weapon?.id && item.id !== equipped.armor?.id).length;
+    document.getElementById('inv-slots').textContent = `${occupiedSlots} / 24 SLOTS`;
 
     const container = document.getElementById('inventory-grid');
     container.innerHTML = '';
-    const equipped = inventoryData.equipped || {};
     const rarityColors = {
         Common: 'text-zinc-400',
         Uncommon: 'text-emerald-400',
@@ -1728,24 +1738,31 @@ function renderInventory() {
         const isConsumable = item.slot === 'Consumable';
         const isEquipped = equipped.weapon?.id === item.id || equipped.armor?.id === item.id;
         const isWeapon = item.slot === 'Weapon';
-        const isSelected = fusionSelection.includes(item.id);
+        const selectedCount = fusionSelection.filter(id => id === item.id).length;
         const sprite = itemSprites[item.name];
         const rarityColor = rarityColors[item.rarity] || 'text-amber-400';
         const itemImage = sprite
             ? `<svg class="w-16 h-16 mx-auto mb-3" viewBox="0 0 32 32" role="img" aria-label="${item.name}" shape-rendering="crispEdges"><use href="/items.svg#${sprite}"></use></svg>`
             : `<div class="text-5xl mb-3">${item.emoji || '📦'}</div>`;
         const div = document.createElement('div');
-        div.className = 'bg-zinc-900 border border-amber-400 hover:border-amber-300 transition-colors rounded-2xl p-4 text-center';
+        div.className = 'relative bg-zinc-900 border border-amber-400 hover:border-amber-300 transition-colors rounded-2xl p-4 text-center';
+        div.title = item.quantity > 1
+            ? `Stack of ${item.quantity} identical items. Copies share rarity, stats, upgrades and enchantments.`
+            : `${item.rarity || 'Common'} ${item.slot}`;
         div.innerHTML = `
+            ${item.quantity > 1 ? `<span class="absolute top-2 right-2 z-10 rounded-full border border-amber-200 bg-amber-400 px-2 py-1 text-[10px] font-bold text-black shadow" aria-label="Quantity ${item.quantity}">×${item.quantity}</span>` : ''}
             ${itemImage}
             <div class="text-xs font-bold">${item.displayName || item.name}</div>
             <div class="text-[10px] ${rarityColor} mb-1">${item.rarity || 'Common'}</div>
             <div class="text-[10px] text-amber-400 mb-2">${item.slot}</div>
             <div class="text-emerald-400 text-xs mb-3">${isConsumable ? '❤️ Restores HP' : '+' + item.bonus + ' bonus'}${item.upgradeLevel ? ` • +${item.upgradeLevel} upgrade${item.upgradeLevel === 1 ? '' : 's'}` : ''}</div>
+            <div class="text-[10px] text-zinc-300 mb-2">Quantity: ${item.quantity}${item.quantity > 1 ? ' identical items' : ''}</div>
             ${item.enchantment ? `<div class="text-[9px] text-violet-300 mb-2">${item.enchantment}: ${item.enchantmentEffect}</div>` : ''}
-            <div class="grid grid-cols-2 gap-1">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1">
                 ${isWeapon && !isEquipped
-                    ? `<button onclick="toggleFusionSelection('${item.id}')" class="text-[9px] ${isSelected ? 'bg-purple-600 text-white' : 'bg-purple-950 hover:bg-purple-800 text-purple-200'} px-2 py-1 rounded">${isSelected ? 'SELECTED' : 'FUSE'}</button>`
+                    ? `<button onclick="adjustFusionSelection('${item.id}', -1)" class="text-[10px] bg-purple-950 hover:bg-purple-800 text-purple-200 px-2 py-1 rounded" ${selectedCount === 0 ? 'disabled' : ''} aria-label="Remove one selected ${item.name}">−</button>
+                       <span class="text-[9px] bg-purple-950 text-purple-200 px-1 py-1 rounded">FUSE ${selectedCount}/${item.quantity}</span>
+                       <button onclick="adjustFusionSelection('${item.id}', 1)" class="text-[10px] bg-purple-700 hover:bg-purple-600 text-white px-2 py-1 rounded" ${selectedCount >= item.quantity || fusionSelection.length >= 3 ? 'disabled' : ''} aria-label="Select one ${item.name} for fusion">+</button>`
                     : ''
                 }
                 ${isConsumable
@@ -1754,12 +1771,13 @@ function renderInventory() {
                         ? `<span class="text-[9px] bg-emerald-900 px-2 py-1 rounded text-emerald-200">EQUIPPED</span>`
                         : `<button onclick="equipItem('${item.id}')" class="text-[9px] bg-amber-900 hover:bg-amber-700 px-2 py-1 rounded text-amber-200">EQUIP</button>`
                 }
-                ${isWeapon || item.slot === 'Armor'
+                ${!isEquipped && (isWeapon || item.slot === 'Armor')
                     ? `<button onclick="upgradeItem('${item.id}')" class="text-[9px] bg-blue-900 hover:bg-blue-700 px-2 py-1 rounded text-blue-200" ${item.upgradeLevel >= 10 ? 'disabled' : ''}>${item.upgradeLevel >= 10 ? 'MAX LEVEL' : 'UPGRADE'}</button>
                        <button onclick="salvageItem('${item.id}')" class="text-[9px] bg-red-950 hover:bg-red-800 px-2 py-1 rounded text-red-200">SALVAGE</button>`
                     : ''
                 }
-                <button onclick="sellItem('${item.id}')" class="text-[9px] bg-zinc-700 hover:bg-zinc-600 px-2 py-1 rounded text-zinc-300">SELL</button>
+                ${!isEquipped ? `<button onclick="sellItem('${item.id}')" class="text-[9px] bg-zinc-700 hover:bg-zinc-600 px-2 py-1 rounded text-zinc-300">SELL</button>
+                <button onclick="dropItem('${item.id}')" class="text-[9px] bg-zinc-800 hover:bg-zinc-700 px-2 py-1 rounded text-zinc-300">DROP</button>` : ''}
             </div>
         `;
         container.append(div);
@@ -1827,10 +1845,14 @@ function renderFusionPanel() {
     `;
 }
 
-async function toggleFusionSelection(itemId) {
-    if (fusionSelection.includes(itemId)) {
-        fusionSelection = fusionSelection.filter(id => id !== itemId);
+async function adjustFusionSelection(itemId, delta) {
+    const item = inventoryData?.items?.find(entry => entry.id === itemId);
+    const selectedCount = fusionSelection.filter(id => id === itemId).length;
+    if (delta < 0) {
+        const index = fusionSelection.lastIndexOf(itemId);
+        if (index >= 0) fusionSelection.splice(index, 1);
     } else {
+        if (!item || selectedCount >= item.quantity) return;
         if (fusionSelection.length >= 3) {
             showToast('A fusion uses at most 3 weapons.', 'amber');
             return;
@@ -1955,14 +1977,44 @@ async function useItem(itemId) {
 }
 
 // ─── SELL ITEM ──────────────────────────────────────────────────────────────
+function requestStackQuantity(itemId, action) {
+    const item = inventoryData?.items?.find(entry => entry.id === itemId);
+    const available = item?.quantity || 1;
+    if (available === 1) return 1;
+    const value = window.prompt(`${action} how many? You have ${available}.`, String(available));
+    if (value === null) return null;
+    const quantity = Number.parseInt(value, 10);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > available) {
+        showToast(`Enter a quantity from 1 to ${available}.`, 'amber');
+        return null;
+    }
+    return quantity;
+}
+
 async function sellItem(itemId) {
+    const quantity = requestStackQuantity(itemId, 'Sell');
+    if (quantity === null) return;
     try {
-        const r = await apiFetch(`/inventory/${itemId}/sell`, 'POST');
+        const r = await apiFetch(`/inventory/${itemId}/sell?quantity=${quantity}`, 'POST');
         if (!r) return;
         if (r.player) { player = r.player; updateUI(); }
         inventoryData = null;
         await loadInventory();
         showToast(`Sold for ${r.goldGained} gold!`, 'yellow');
+    } catch(e) { showToast(e.message, 'red'); }
+}
+
+async function dropItem(itemId) {
+    const quantity = requestStackQuantity(itemId, 'Drop');
+    if (quantity === null) return;
+    const item = inventoryData?.items?.find(entry => entry.id === itemId);
+    if (!window.confirm(`Drop ${quantity} ${item?.name || 'item'}${quantity === 1 ? '' : 's'}? This cannot be undone.`)) return;
+    try {
+        player = await apiFetch(`/inventory/${itemId}/drop?quantity=${quantity}`, 'POST');
+        updateUI();
+        inventoryData = null;
+        await loadInventory();
+        showToast(`Dropped ${quantity} item${quantity === 1 ? '' : 's'}.`, 'amber');
     } catch(e) { showToast(e.message, 'red'); }
 }
 
@@ -1979,9 +2031,11 @@ async function upgradeItem(itemId) {
 
 async function salvageItem(itemId) {
     const item = inventoryData?.items?.find(entry => entry.id === itemId);
-    if (!item || !window.confirm(`Salvage ${item.name}? This permanently destroys it.`)) return;
+    if (!item) return;
+    const quantity = requestStackQuantity(itemId, 'Salvage');
+    if (quantity === null || !window.confirm(`Salvage ${quantity} ${item.name}${quantity === 1 ? '' : 's'}? This permanently destroys them.`)) return;
     try {
-        const result = await apiFetch('/progression/salvage', 'POST', { itemId });
+        const result = await apiFetch('/progression/salvage', 'POST', { itemId, quantity });
         progressionData = result.state;
         inventoryData = null;
         await loadInventory();

@@ -47,12 +47,12 @@ public sealed class ProgressionService : IProgressionService
     }
 
     public async Task<ProgressionActionResultDto?> SalvageAsync(
-        Guid playerId, Guid itemId, CancellationToken ct = default)
+        Guid playerId, Guid itemId, int quantity = 1, CancellationToken ct = default)
     {
         var player = await _players.GetByIdAsync(playerId, ct)
                      ?? throw new DomainException("Player not found.");
         var item = player.FindInventory(itemId) ?? throw new DomainException("Item not found.");
-        var materials = player.SalvageItem(itemId);
+        var materials = player.SalvageItem(itemId, quantity);
         var material = materials.Single();
         var materialName = ProgressionCatalog.FindMaterial(material.Key)?.Name ?? "materials";
         return await PersistAndMap(
@@ -131,6 +131,9 @@ public sealed class ProgressionService : IProgressionService
             ProgressionCatalog.Dungeons.Select(dungeon =>
             {
                 var companion = ProgressionCatalog.FindCompanion(dungeon.CompanionId)!;
+                var displayLevel = Math.Max(player.Level, dungeon.RequiredLevel);
+                var bossStats = CombatRules.ScaleBossForClass(
+                    dungeon.BossHp, dungeon.BossAttack, displayLevel, player.Class);
                 return new DungeonDto(
                     dungeon.Id,
                     dungeon.Name,
@@ -141,8 +144,8 @@ public sealed class ProgressionService : IProgressionService
                     dungeon.ZoneId,
                     dungeon.BossName,
                     dungeon.BossEmoji,
-                    dungeon.BossHp,
-                    dungeon.BossAttack,
+                    bossStats.MaxHp,
+                    bossStats.Attack,
                     dungeon.XpReward,
                     dungeon.GoldReward,
                     companion.Id,

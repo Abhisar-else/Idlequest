@@ -31,8 +31,16 @@ public sealed class PlayerRepository : IPlayerRepository
 
     public async Task UpdateAsync(Player player, CancellationToken ct = default)
     {
+        player.Revision++;
         _db.Players.Update(player);
-        await _db.SaveChangesAsync(ct);
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new DomainException("Player data changed during this action. Refresh and try again.");
+        }
     }
 
     public Task<bool> ExistsAsync(string username, CancellationToken ct = default) =>

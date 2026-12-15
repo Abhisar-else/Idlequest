@@ -45,10 +45,17 @@ public sealed class InventoryController : ControllerBase
     }
 
     [HttpPost("{itemId:guid}/sell")]
-    public async Task<IActionResult> Sell(Guid itemId, CancellationToken ct)
+    public async Task<IActionResult> Sell(Guid itemId, [FromQuery] int quantity = 1, CancellationToken ct = default)
     {
-        var r = await _inv.SellAsync(User.GetPlayerId(), itemId, ct);
+        var r = await _inv.SellAsync(User.GetPlayerId(), itemId, quantity, ct);
         return r is null ? NotFound() : Ok(new { player = r.Value.Player, goldGained = r.Value.GoldGained });
+    }
+
+    [HttpPost("{itemId:guid}/drop")]
+    public async Task<IActionResult> Drop(Guid itemId, [FromQuery] int quantity = 1, CancellationToken ct = default)
+    {
+        var player = await _inv.DropAsync(User.GetPlayerId(), itemId, quantity, ct);
+        return player is null ? NotFound() : Ok(player);
     }
 
     /// <summary>

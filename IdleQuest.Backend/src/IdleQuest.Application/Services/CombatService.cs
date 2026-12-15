@@ -147,6 +147,11 @@ public sealed class CombatService : ICombatService
             await _sessions.UpdateAsync(existing, ct);
         }
 
+        // Boss stats use small class and level adjustments so the same gate
+        // presents a comparable challenge to each hero archetype. The 10k
+        // battle balance suite uses this exact scaling rule.
+        var bossStats = CombatRules.ScaleBossForClass(
+            dungeon.BossHp, dungeon.BossAttack, player.Level, player.Class);
         var session = new CombatSession
         {
             Id = Guid.NewGuid(),
@@ -155,9 +160,9 @@ public sealed class CombatService : ICombatService
             EnemyName = dungeon.BossName,
             EnemyEmoji = dungeon.BossEmoji,
             EnemyLevel = dungeon.RequiredLevel,
-            EnemyHp = dungeon.BossHp,
-            EnemyMaxHp = dungeon.BossHp,
-            EnemyAttack = dungeon.BossAttack,
+            EnemyHp = bossStats.MaxHp,
+            EnemyMaxHp = bossStats.MaxHp,
+            EnemyAttack = bossStats.Attack,
             ZoneId = dungeon.ZoneId,
             Result = CombatResult.Ongoing,
             Log = new List<CombatLogLine>
@@ -479,17 +484,20 @@ public sealed class CombatService : ICombatService
 
         var rarityItems = eligibleItems.Where(item => item.Rarity == selectedRarity).ToList();
         var template = rarityItems[Rng.Next(rarityItems.Count)];
-        player.ItemsFound++;
-        player.Inventory.Add(new InventoryEntry
+        var inventoryItem = new InventoryEntry
         {
             Id     = Guid.NewGuid(),
+            ItemTypeId = $"catalog:{template.Id:N}",
             Name   = template.Name,
             Slot   = template.Slot,
             Rarity = template.Rarity,
             Bonus  = template.StatBonus.Attack + template.StatBonus.Defense
                      + template.StatBonus.MaxHp / 10,
             Emoji  = template.Emoji
-        });
+        };
+        if (!player.HasInventorySpaceFor(inventoryItem)) return null;
+        player.AddInventoryItem(inventoryItem);
+        player.ItemsFound++;
         return template.Name;
     }
 

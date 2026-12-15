@@ -26,6 +26,7 @@ public class IdleQuestDbContext : DbContext
             e.Property(p => p.Username).HasMaxLength(64).IsRequired();
             e.Property(p => p.HeroName).HasMaxLength(64).IsRequired();
             e.Property(p => p.PasswordHash).HasMaxLength(200).IsRequired();
+            e.Property(p => p.Revision).IsConcurrencyToken();
             e.HasIndex(p => p.Username).IsUnique();
 
             e.OwnsOne(p => p.BaseStats, s =>

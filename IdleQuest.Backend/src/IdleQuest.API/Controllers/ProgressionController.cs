@@ -40,7 +40,7 @@ public sealed class ProgressionController : ControllerBase
     [HttpPost("salvage")]
     public async Task<IActionResult> Salvage([FromBody] ItemActionRequest request, CancellationToken ct)
     {
-        var result = await _progression.SalvageAsync(User.GetPlayerId(), request.ItemId, ct);
+        var result = await _progression.SalvageAsync(User.GetPlayerId(), request.ItemId, request.Quantity, ct);
         return result is null ? NotFound() : Ok(result);
     }
 

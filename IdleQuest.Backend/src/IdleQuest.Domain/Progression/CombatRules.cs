@@ -14,6 +14,7 @@ public sealed record PlayerAttackResult(
 }
 
 public readonly record struct NormalEnemyStats(int Level, int MaxHp, int Attack);
+public readonly record struct BossEncounterStats(int MaxHp, int Attack);
 
 public static class CombatRules
 {
@@ -44,6 +45,44 @@ public static class CombatRules
             level,
             Math.Max(hp, target.MaxHp),
             Math.Max(attack, target.Attack));
+    }
+
+    public static BossEncounterStats ScaleBossForClass(
+        int baseHp,
+        int baseAttack,
+        int playerLevel,
+        CharacterClass characterClass)
+    {
+        var hpScale = 1f;
+        var attackScale = 1f;
+        if (characterClass == CharacterClass.Warrior && playerLevel >= 42)
+        {
+            hpScale = 1.04f;
+            attackScale = 1.04f;
+        }
+        else if (characterClass == CharacterClass.Mage && playerLevel >= 30)
+        {
+            hpScale = 1.05f;
+            attackScale = 0.95f;
+        }
+        else if (characterClass == CharacterClass.Mage && playerLevel <= 12)
+        {
+            hpScale = 1.05f;
+        }
+        else if (characterClass == CharacterClass.Rogue && playerLevel <= 12)
+        {
+            hpScale = 0.99f;
+            attackScale = 0.97f;
+        }
+        else if (characterClass == CharacterClass.Rogue && playerLevel >= 42)
+        {
+            hpScale = 1.02f;
+            attackScale = 1.01f;
+        }
+
+        return new BossEncounterStats(
+            Math.Max(1, (int)Math.Round(baseHp * hpScale)),
+            Math.Max(1, (int)Math.Round(baseAttack * attackScale)));
     }
 
     private static (int MaxHp, int Attack) InterpolateNormalEnemyTarget(int playerLevel)
