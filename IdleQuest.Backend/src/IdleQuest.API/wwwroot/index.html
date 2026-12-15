@@ -582,7 +582,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div>
                             <div class="text-xs font-bold text-purple-300">WEAPON FUSION LAB</div>
-                            <div id="fusion-status" class="text-[10px] text-zinc-400 mt-1">Select unequipped weapons of the same rarity.</div>
+                            <div id="fusion-status" class="text-[10px] text-zinc-400 mt-1">Select same-rarity weapons in recipe-sized groups to craft multiple results.</div>
                         </div>
                         <button onclick="clearFusionSelection()" class="text-[10px] bg-zinc-700 hover:bg-zinc-600 px-3 py-2 rounded">CLEAR</button>
                     </div>
@@ -1762,7 +1762,8 @@ function renderInventory() {
                 ${isWeapon && !isEquipped
                     ? `<button onclick="adjustFusionSelection('${item.id}', -1)" class="text-[10px] bg-purple-950 hover:bg-purple-800 text-purple-200 px-2 py-1 rounded" ${selectedCount === 0 ? 'disabled' : ''} aria-label="Remove one selected ${item.name}">−</button>
                        <span class="text-[9px] bg-purple-950 text-purple-200 px-1 py-1 rounded">FUSE ${selectedCount}/${item.quantity}</span>
-                       <button onclick="adjustFusionSelection('${item.id}', 1)" class="text-[10px] bg-purple-700 hover:bg-purple-600 text-white px-2 py-1 rounded" ${selectedCount >= item.quantity || fusionSelection.length >= 3 ? 'disabled' : ''} aria-label="Select one ${item.name} for fusion">+</button>`
+                       <button onclick="adjustFusionSelection('${item.id}', 1)" class="text-[10px] bg-purple-700 hover:bg-purple-600 text-white px-2 py-1 rounded" ${selectedCount >= item.quantity ? 'disabled' : ''} aria-label="Select one ${item.name} for fusion">+</button>
+                       <button onclick="adjustFusionSelection('${item.id}', ${item.quantity})" class="text-[10px] bg-purple-950 hover:bg-purple-800 text-purple-200 px-2 py-1 rounded" ${selectedCount >= item.quantity ? 'disabled' : ''} aria-label="Select all remaining ${item.name} copies for fusion">ALL</button>`
                     : ''
                 }
                 ${isConsumable
@@ -1829,18 +1830,22 @@ function renderFusionPanel() {
     }
 
     preview.classList.remove('hidden');
+    const outputs = fusionPreview.outputs || [];
     preview.innerHTML = `
         <div class="grid sm:grid-cols-2 gap-4 items-center">
             <div>
-                <div class="text-[10px] text-purple-300">RESULT</div>
-                <div class="text-sm font-bold text-white">${fusionPreview.resultName}</div>
-                <div class="text-[10px] text-purple-300">${fusionPreview.resultRarity} • +${fusionPreview.resultBonus} ATK</div>
+                <div class="text-[10px] text-purple-300">${outputs.length > 1 || (outputs[0]?.quantity || 0) > 1 ? 'RESULTS' : 'RESULT'}</div>
+                ${outputs.length
+                    ? outputs.map(output => `<div class="text-sm font-bold text-white">${output.quantity > 1 ? `${output.quantity}× ` : ''}${output.resultName}</div>
+                        <div class="text-[10px] text-purple-300">${output.resultRarity} • +${output.resultBonus} ATK</div>`).join('')
+                    : `<div class="text-sm font-bold text-white">${fusionPreview.resultName}</div>
+                       <div class="text-[10px] text-purple-300">${fusionPreview.resultRarity} • +${fusionPreview.resultBonus} ATK</div>`}
                 <div class="text-[10px] text-yellow-300 mt-1">${fusionPreview.goldCost} GOLD</div>
                 ${Object.entries(fusionPreview.materials || {}).map(([id, quantity]) =>
                     `<div class="text-[9px] text-zinc-400">${quantity} ${id.replaceAll('-', ' ')}</div>`
                 ).join('')}
             </div>
-            <button onclick="confirmFusion()" class="bg-purple-700 hover:bg-purple-600 text-white text-xs py-3 rounded-lg">CONFIRM FUSION</button>
+            <button onclick="confirmFusion()" class="bg-purple-700 hover:bg-purple-600 text-white text-xs py-3 rounded-lg">CONFIRM ${outputs.reduce((total, output) => total + output.quantity, 0) || 1} RESULT${outputs.reduce((total, output) => total + output.quantity, 0) === 1 ? '' : 'S'}</button>
         </div>
     `;
 }
@@ -1849,15 +1854,15 @@ async function adjustFusionSelection(itemId, delta) {
     const item = inventoryData?.items?.find(entry => entry.id === itemId);
     const selectedCount = fusionSelection.filter(id => id === itemId).length;
     if (delta < 0) {
-        const index = fusionSelection.lastIndexOf(itemId);
-        if (index >= 0) fusionSelection.splice(index, 1);
+        const removeCount = Math.min(Math.abs(delta), selectedCount);
+        for (let count = 0; count < removeCount; count++) {
+            const index = fusionSelection.lastIndexOf(itemId);
+            if (index >= 0) fusionSelection.splice(index, 1);
+        }
     } else {
         if (!item || selectedCount >= item.quantity) return;
-        if (fusionSelection.length >= 3) {
-            showToast('A fusion uses at most 3 weapons.', 'amber');
-            return;
-        }
-        fusionSelection.push(itemId);
+        const addCount = Math.min(delta, item.quantity - selectedCount);
+        for (let count = 0; count < addCount; count++) fusionSelection.push(itemId);
     }
     fusionPreview = null;
     renderInventory();
@@ -1880,7 +1885,15 @@ function clearFusionSelection() {
 
 async function confirmFusion() {
     if (!fusionPreview) return;
-    if (!window.confirm(`Fuse ${fusionSelection.length} weapons into ${fusionPreview.resultName} for ${fusionPreview.goldCost} gold?`)) return;
+    const outputs = fusionPreview.outputs || [];
+    const resultSummary = outputs.length
+        ? outputs.map(output => `${output.quantity}× ${output.resultName}`).join(', ')
+        : fusionPreview.resultName;
+    const createdOutputs = outputs.map(output => ({
+        name: output.resultName,
+        quantity: output.quantity
+    }));
+    if (!window.confirm(`Fuse ${fusionSelection.length} weapons into ${resultSummary} for ${fusionPreview.goldCost} gold?`)) return;
     try {
         const result = await apiFetch('/inventory/fusion', 'POST', {
             itemIds: fusionSelection,
@@ -1892,7 +1905,7 @@ async function confirmFusion() {
         fusionPreview = null;
         inventoryData = null;
         await loadInventory();
-        showToast(`${result.result.name} created!`, 'purple');
+        showToast(`${createdOutputs.map(output => `${output.quantity}× ${output.name}`).join(', ') || result.result.name} created!`, 'purple');
     } catch (e) {
         showToast(e.message, 'red');
     }

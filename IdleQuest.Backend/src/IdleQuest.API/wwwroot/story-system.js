@@ -157,7 +157,7 @@
                         <div class="text-center my-6">
                             <img src="${artworkFor(chapter, page.kind)}"
                                 alt="${escapeHtml(page.title)}"
-                                class="story-artwork mx-auto w-full max-w-md h-56 sm:h-64 object-cover rounded-lg border-4 border-amber-900/60 shadow-2xl">
+                                class="story-artwork mx-auto w-full max-w-md h-56 sm:h-64 object-contain bg-zinc-950 rounded-lg border-4 border-amber-900/60 shadow-2xl">
                             <h2 class="text-3xl sm:text-5xl font-bold leading-tight mt-5">${escapeHtml(page.title)}</h2>
                             <p class="mt-3 text-sm italic opacity-70">${escapeHtml(page.subtitle)}</p>
                         </div>
@@ -213,7 +213,7 @@
                     <div class="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-5 items-end">
                         <img src="${artworkFor(chapter, "boss")}"
                             alt="${escapeHtml(chapter.bossName)}"
-                            class="story-artwork w-full h-72 sm:h-[430px] object-cover rounded-2xl border-2 border-amber-500/70 shadow-2xl">
+                            class="story-artwork w-full h-72 sm:h-[430px] object-contain bg-zinc-950 rounded-2xl border-2 border-amber-500/70 shadow-2xl">
                         <div>
                             <div class="text-[10px] tracking-[0.3em] text-amber-400">${title}</div>
                             <h2 class="text-xl sm:text-3xl font-bold mt-2">${escapeHtml(ending ? data.narrator : chapter.bossName)}</h2>
@@ -305,7 +305,7 @@
                         <p class="text-center italic opacity-70 mt-3">${data.openingSubtitle}</p>
                         <img src="/story-art/last-chronicler.svg"
                             alt="${data.narrator}"
-                            class="story-artwork mx-auto w-full max-w-md h-64 object-cover rounded-lg border-4 border-amber-900/60 shadow-2xl my-8">
+                            class="story-artwork mx-auto w-full max-w-md h-64 object-contain bg-zinc-950 rounded-lg border-4 border-amber-900/60 shadow-2xl my-8">
                         <p class="text-lg sm:text-xl leading-relaxed">${data.openingText}</p>
                         <p class="text-xl sm:text-2xl font-bold text-center mt-8">${data.openingPrompt}</p>
                         <div class="story-progress h-1 bg-amber-900/30 rounded overflow-hidden mt-8">

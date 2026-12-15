@@ -40,6 +40,13 @@ public sealed class CombatLogLine
     public string Severity { get; set; } = "info";
 }
 
+public sealed record WeaponFusionOutputPlan(
+    string ResultName,
+    ItemRarity ResultRarity,
+    string Emoji,
+    int ResultBonus,
+    int Quantity);
+
 public sealed record WeaponFusionPlan(
     ItemRarity ResultRarity,
     string ResultName,
@@ -47,7 +54,8 @@ public sealed record WeaponFusionPlan(
     int ResultBonus,
     long GoldCost,
     int RequiredCount,
-    IReadOnlyDictionary<string, int> Materials);
+    IReadOnlyDictionary<string, int> Materials,
+    IReadOnlyList<WeaponFusionOutputPlan>? Outputs = null);
 
 public sealed record MaterialEntry(string Id, string Name, string Emoji, int Quantity);
 

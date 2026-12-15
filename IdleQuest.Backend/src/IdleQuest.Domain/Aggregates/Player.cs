@@ -837,24 +837,64 @@ public class Player
         var selected = ResolveFusionItems(itemIds);
         var sourceRarity = selected[0].Rarity;
         var recipe = GetFusionRecipe(sourceRarity);
-        if (selected.Count != recipe.RequiredCount)
-            throw new DomainException($"Fusing {sourceRarity} weapons requires {recipe.RequiredCount} weapons.");
-        foreach (var requirement in recipe.Materials)
+        if (selected.Count % recipe.RequiredCount != 0)
+            throw new DomainException(
+                $"Select weapons in groups of {recipe.RequiredCount} to produce multiple {recipe.ResultRarity} weapons.");
+
+        var batchCount = selected.Count / recipe.RequiredCount;
+        // The preview token normalizes selection order, so batch grouping must do the same.
+        var orderedSelected = selected.OrderBy(item => item.Id).ToList();
+        var materials = recipe.Materials.ToDictionary(
+            requirement => requirement.Key,
+            requirement => checked(requirement.Value * batchCount));
+        foreach (var requirement in materials)
             if (MaterialQuantity(requirement.Key) < requirement.Value)
                 throw new DomainException(
                     $"Not enough {ProgressionCatalog.FindMaterial(requirement.Key)?.Name ?? "materials"}.");
 
-        var highestBonus = selected.Max(item => item.Bonus);
         var bonusMultiplier = recipe.RequiredCount == 3 ? 1.25f : 1.5f;
+        var batchPlans = orderedSelected.Chunk(recipe.RequiredCount)
+            .Select(batch =>
+            {
+                var highestBonus = batch.Max(item => item.Bonus);
+                return new
+                {
+                    ResultName = GetFusionResultName(batch, recipe.ResultRarity),
+                    ResultBonus = Math.Max(highestBonus + 1,
+                        (int)Math.Ceiling(highestBonus * bonusMultiplier)),
+                    GoldCost = recipe.GoldCost + batch.Sum(item => (long)item.Bonus) * 2
+                };
+            })
+            .ToList();
+        var outputs = batchPlans
+            .GroupBy(batch => new { batch.ResultName, batch.ResultBonus })
+            .Select(group => new WeaponFusionOutputPlan(
+                group.Key.ResultName,
+                recipe.ResultRarity,
+                recipe.Emoji,
+                group.Key.ResultBonus,
+                group.Count()))
+            .ToList();
+
         return recipe with
         {
-            ResultName = GetFusionResultName(selected, recipe.ResultRarity),
-            ResultBonus = Math.Max(highestBonus + 1, (int)Math.Ceiling(highestBonus * bonusMultiplier)),
-            GoldCost = recipe.GoldCost + selected.Sum(item => item.Bonus) * 2
+            ResultName = outputs.Count == 1
+                ? outputs[0].ResultName
+                : $"{batchCount} {recipe.ResultRarity} weapons",
+            ResultBonus = outputs.Max(output => output.ResultBonus),
+            GoldCost = batchPlans.Sum(batch => batch.GoldCost),
+            Materials = materials,
+            Outputs = outputs
         };
     }
 
     public (InventoryEntry Result, WeaponFusionPlan Plan) FuseWeapons(IEnumerable<Guid> itemIds)
+    {
+        var (results, plan) = FuseWeaponsBatch(itemIds);
+        return (results[0], plan);
+    }
+
+    public (IReadOnlyList<InventoryEntry> Results, WeaponFusionPlan Plan) FuseWeaponsBatch(IEnumerable<Guid> itemIds)
     {
         var selected = ResolveFusionItems(itemIds);
         var plan = PreviewWeaponFusion(itemIds);
@@ -870,19 +910,24 @@ public class Player
         }
 
         Gold -= plan.GoldCost;
-        var result = new InventoryEntry
+        var results = new Dictionary<Guid, InventoryEntry>();
+        foreach (var output in plan.Outputs ?? [])
         {
-            Id = Guid.NewGuid(),
-            ItemTypeId = $"fusion:{(int)plan.ResultRarity}:{plan.ResultName}",
-            Name = plan.ResultName,
-            Slot = ItemSlot.Weapon,
-            Rarity = plan.ResultRarity,
-            Bonus = plan.ResultBonus,
-            Emoji = plan.Emoji
-        };
-        result = AddInventoryItem(result);
-        ItemsFound++;
-        return (result, plan);
+            var result = AddInventoryItem(new InventoryEntry
+            {
+                Id = Guid.NewGuid(),
+                ItemTypeId = $"fusion:{(int)output.ResultRarity}:{output.ResultName}",
+                Name = output.ResultName,
+                Slot = ItemSlot.Weapon,
+                Rarity = output.ResultRarity,
+                Bonus = output.ResultBonus,
+                Emoji = output.Emoji
+            }, output.Quantity);
+            results[result.Id] = result;
+        }
+
+        ItemsFound += plan.Outputs?.Sum(output => output.Quantity) ?? 0;
+        return (results.Values.ToList(), plan);
     }
 
     private List<InventoryEntry> ResolveFusionItems(IEnumerable<Guid> itemIds)

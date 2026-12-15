@@ -27,9 +27,18 @@ public sealed record WeaponFusionPreviewDto(
     long GoldCost,
     int RequiredCount,
     IReadOnlyDictionary<string, int> Materials,
-    string PreviewToken);
+    string PreviewToken,
+    IReadOnlyList<WeaponFusionOutputDto>? Outputs = null);
+
+public sealed record WeaponFusionOutputDto(
+    string ResultName,
+    string ResultRarity,
+    int ResultBonus,
+    string Emoji,
+    int Quantity);
 
 public sealed record WeaponFusionResultDto(
     InventoryItemDto Result,
     PlayerSummaryDto Player,
-    long GoldCost);
+    long GoldCost,
+    IReadOnlyList<InventoryItemDto>? Results = null);

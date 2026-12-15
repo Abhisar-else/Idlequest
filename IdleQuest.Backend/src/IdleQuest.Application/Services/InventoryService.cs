@@ -131,7 +131,15 @@ public sealed class InventoryService : IInventoryService
             plan.GoldCost,
             plan.RequiredCount,
             plan.Materials,
-            previewToken);
+            previewToken,
+            (plan.Outputs ?? Array.Empty<WeaponFusionOutputPlan>())
+                .Select(output => new WeaponFusionOutputDto(
+                    output.ResultName,
+                    output.ResultRarity.ToString(),
+                    output.ResultBonus,
+                    output.Emoji,
+                    output.Quantity))
+                .ToList());
     }
 
     public async Task<WeaponFusionResultDto?> FuseWeaponsAsync(
@@ -142,14 +150,15 @@ public sealed class InventoryService : IInventoryService
         var computedPreviewToken = CreateFusionPreviewToken(p, itemIds);
         if (!string.Equals(computedPreviewToken, previewToken, StringComparison.Ordinal))
             throw new DomainException("Fusion preview is stale. Review the selected weapons again.");
-        var (result, plan) = p.FuseWeapons(itemIds);
+        var (results, plan) = p.FuseWeaponsBatch(itemIds);
         await _players.UpdateAsync(p, ct);
         await _cache.RemoveAsync($"player:{playerId}", ct);
         var z = await _zones.GetByIdAsync(p.CurrentZoneId, ct);
         return new WeaponFusionResultDto(
-            MapInv(p, result),
+            MapInv(p, results[0]),
             PlayerMapper.ToSummary(p, z?.Name),
-            plan.GoldCost);
+            plan.GoldCost,
+            results.Select(result => MapInv(p, result)).ToList());
     }
 
     private static InventoryItemDto MapInv(Player p, InventoryEntry i)
