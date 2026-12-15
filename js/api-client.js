@@ -51,6 +51,12 @@
         getInventory: function () { return requestWithToken(API_BASE_URL + '/inventory'); },
         equipItem: function (itemId) { return requestWithToken(API_BASE_URL + '/inventory/equip/' + itemId, 'POST'); },
         unequipItem: function (slot) { return requestWithToken(API_BASE_URL + '/inventory/equip/' + slot, 'DELETE'); },
+        previewWeaponFusion: function (itemIds) {
+            return requestWithToken(API_BASE_URL + '/inventory/fusion/preview', 'POST', { itemIds: itemIds });
+        },
+        fuseWeapons: function (itemIds) {
+            return requestWithToken(API_BASE_URL + '/inventory/fusion', 'POST', { itemIds: itemIds });
+        },
         questsAvailable: function () { return requestWithToken(API_BASE_URL + '/quests/available'); }
     };
 })(typeof window !== 'undefined' ? window : globalThis);

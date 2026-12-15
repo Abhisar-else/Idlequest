@@ -68,10 +68,11 @@ if (!string.IsNullOrWhiteSpace(redisHub))
 builder.Services.AddScoped<IGameHubNotifier, GameHubNotifier>();
 
 // ── JWT authentication ───────────────────────────────────────────────────────
-var jwtKey = builder.Configuration["Jwt:SecretKey"]
-             ?? throw new InvalidOperationException(
-                 "Jwt:SecretKey is not configured. " +
-                 "Run: dotnet user-secrets set \"Jwt:SecretKey\" \"<your-32+-char-secret>\"");
+var jwtKey = builder.Configuration["Jwt:SecretKey"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException(
+        "Jwt:SecretKey must contain at least 32 characters. " +
+        "Set it with dotnet user-secrets for development or Jwt__SecretKey in production.");
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>

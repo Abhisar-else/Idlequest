@@ -209,6 +209,95 @@ public class Player
         }
     }
 
+    public WeaponFusionPlan PreviewWeaponFusion(IEnumerable<Guid> itemIds)
+    {
+        var selected = ResolveFusionItems(itemIds);
+        var sourceRarity = selected[0].Rarity;
+        var recipe = GetFusionRecipe(sourceRarity);
+        if (selected.Count != recipe.RequiredCount)
+            throw new DomainException($"Fusing {sourceRarity} weapons requires {recipe.RequiredCount} weapons.");
+
+        var highestBonus = selected.Max(item => item.Bonus);
+        var bonusMultiplier = recipe.RequiredCount == 3 ? 1.25f : 1.5f;
+        return recipe with
+        {
+            ResultName = GetFusionResultName(selected, recipe.ResultRarity),
+            ResultBonus = Math.Max(highestBonus + 1, (int)Math.Ceiling(highestBonus * bonusMultiplier)),
+            GoldCost = recipe.GoldCost + selected.Sum(item => item.Bonus) * 2
+        };
+    }
+
+    public (InventoryEntry Result, WeaponFusionPlan Plan) FuseWeapons(IEnumerable<Guid> itemIds)
+    {
+        var selected = ResolveFusionItems(itemIds);
+        var plan = PreviewWeaponFusion(itemIds);
+        if (Gold < plan.GoldCost)
+            throw new DomainException($"You need {plan.GoldCost} gold to fuse these weapons.");
+
+        foreach (var item in selected)
+            Inventory.RemoveAll(i => i.Id == item.Id);
+
+        Gold -= plan.GoldCost;
+        var result = new InventoryEntry
+        {
+            Id = Guid.NewGuid(),
+            Name = plan.ResultName,
+            Slot = ItemSlot.Weapon,
+            Rarity = plan.ResultRarity,
+            Bonus = plan.ResultBonus,
+            Emoji = plan.Emoji
+        };
+        Inventory.Add(result);
+        ItemsFound++;
+        return (result, plan);
+    }
+
+    private List<InventoryEntry> ResolveFusionItems(IEnumerable<Guid> itemIds)
+    {
+        var ids = itemIds?.Distinct().ToList() ?? new List<Guid>();
+        if (ids.Count < 2)
+            throw new DomainException("Select at least two weapons to fuse.");
+
+        var selected = ids.Select(id => FindInventory(id)
+                ?? throw new DomainException("One or more selected weapons are no longer in your inventory."))
+            .ToList();
+
+        if (selected.Any(item => item.Slot != ItemSlot.Weapon))
+            throw new DomainException("Only weapons can be fused.");
+        if (selected.Any(item => item.Id == Equipment.WeaponId))
+            throw new DomainException("Unequip a weapon before fusing it.");
+        if (selected.Select(item => item.Rarity).Distinct().Count() != 1)
+            throw new DomainException("All selected weapons must have the same rarity.");
+
+        return selected;
+    }
+
+    private static WeaponFusionPlan GetFusionRecipe(ItemRarity rarity) =>
+        rarity switch
+        {
+            ItemRarity.Common => new(ItemRarity.Uncommon, "Uncommon Weapon", "⚔️", 0, 50, 3),
+            ItemRarity.Uncommon => new(ItemRarity.Rare, "Rare Weapon", "⚔️", 0, 100, 3),
+            ItemRarity.Rare => new(ItemRarity.Epic, "Epic Weapon", "⚔️", 0, 250, 3),
+            ItemRarity.Epic => new(ItemRarity.Legendary, "Legendary Weapon", "⚔️", 0, 600, 2),
+            ItemRarity.Legendary => new(ItemRarity.Mythic, "Mythic Weapon", "⚔️", 0, 1200, 2),
+            ItemRarity.Mythic => new(ItemRarity.Divine, "Divine Weapon", "⚔️", 0, 2500, 2),
+            _ => throw new DomainException($"{rarity} weapons cannot be fused further.")
+        };
+
+    private static string GetFusionResultName(
+        IReadOnlyList<InventoryEntry> selected, ItemRarity resultRarity)
+    {
+        var sourceName = selected[0].Name;
+        if (selected.All(item => item.Name == sourceName))
+        {
+            if (sourceName == "David's Sling") return "Sling of the Giant Slayer";
+            if (sourceName == "Sling of the Giant Slayer") return "Divine Shepherd's Sling";
+            return $"{sourceName} Ascended";
+        }
+
+        return $"Ascended {resultRarity} Weapon";
+    }
+
     public long SellItem(Guid itemId)
     {
         var item = FindInventory(itemId) ?? throw new DomainException("Item not found.");

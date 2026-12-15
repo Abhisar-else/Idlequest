@@ -100,6 +100,37 @@ public sealed class InventoryService : IInventoryService
         return PlayerMapper.ToSummary(p, z?.Name);
     }
 
+    public async Task<WeaponFusionPreviewDto?> PreviewWeaponFusionAsync(
+        Guid playerId, IReadOnlyList<Guid> itemIds, CancellationToken ct = default)
+    {
+        var p = await _players.GetByIdAsync(playerId, ct) ?? throw new DomainException("Player not found.");
+        itemIds ??= Array.Empty<Guid>();
+        var plan = p.PreviewWeaponFusion(itemIds);
+        return new WeaponFusionPreviewDto(
+            itemIds.Distinct().ToList(),
+            plan.ResultName,
+            plan.ResultRarity.ToString(),
+            plan.ResultBonus,
+            plan.Emoji,
+            plan.GoldCost,
+            plan.RequiredCount);
+    }
+
+    public async Task<WeaponFusionResultDto?> FuseWeaponsAsync(
+        Guid playerId, IReadOnlyList<Guid> itemIds, CancellationToken ct = default)
+    {
+        var p = await _players.GetByIdAsync(playerId, ct) ?? throw new DomainException("Player not found.");
+        itemIds ??= Array.Empty<Guid>();
+        var (result, plan) = p.FuseWeapons(itemIds);
+        await _players.UpdateAsync(p, ct);
+        await _cache.RemoveAsync($"player:{playerId}", ct);
+        var z = await _zones.GetByIdAsync(p.CurrentZoneId, ct);
+        return new WeaponFusionResultDto(
+            MapInv(result),
+            PlayerMapper.ToSummary(p, z?.Name),
+            plan.GoldCost);
+    }
+
     private static InventoryItemDto MapInv(InventoryEntry i) =>
         new(i.Id, i.Name, i.Slot.ToString(), i.Rarity.ToString(), i.Bonus, i.Emoji);
 }

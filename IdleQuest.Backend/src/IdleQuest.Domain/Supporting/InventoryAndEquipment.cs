@@ -37,3 +37,11 @@ public sealed class CombatLogLine
     public string Message { get; set; } = "";
     public string Severity { get; set; } = "info";
 }
+
+public sealed record WeaponFusionPlan(
+    ItemRarity ResultRarity,
+    string ResultName,
+    string Emoji,
+    int ResultBonus,
+    long GoldCost,
+    int RequiredCount);

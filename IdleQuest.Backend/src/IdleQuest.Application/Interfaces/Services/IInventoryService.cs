@@ -15,4 +15,10 @@ public interface IInventoryService
     /// Returns updated player summary, or throws DomainException if not consumable.
     /// </summary>
     Task<PlayerSummaryDto?> UseAsync(Guid playerId, Guid itemId, CancellationToken ct = default);
+
+    Task<WeaponFusionPreviewDto?> PreviewWeaponFusionAsync(
+        Guid playerId, IReadOnlyList<Guid> itemIds, CancellationToken ct = default);
+
+    Task<WeaponFusionResultDto?> FuseWeaponsAsync(
+        Guid playerId, IReadOnlyList<Guid> itemIds, CancellationToken ct = default);
 }

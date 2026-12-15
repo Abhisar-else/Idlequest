@@ -55,6 +55,14 @@ Or on Windows: double-click `IdleQuest.Backend/run-api.cmd`.
 
 Configuration: `IdleQuest.Backend/src/IdleQuest.API/appsettings.json` (`ConnectionStrings:IdleQuest`, `Jwt`, `AllowedOrigins`).
 
+Set a unique JWT signing key before starting the API:
+
+```bash
+cd IdleQuest.Backend/src/IdleQuest.API
+dotnet user-secrets init
+dotnet user-secrets set "Jwt:SecretKey" "<your-32+-character-secret>"
+```
+
 ---
 
 ## Architecture (implemented)
@@ -116,6 +124,8 @@ Base URL example: `http://localhost:5098/api` (adjust to your run output).
 | POST | `/inventory/equip/{itemId}` | Bearer |
 | DELETE | `/inventory/equip/{slot}` | `slot` = `weapon` or `armor` |
 | POST | `/inventory/{itemId}/sell` | Bearer |
+| POST | `/inventory/fusion/preview` | Bearer; body `{ "itemIds": [...] }` |
+| POST | `/inventory/fusion` | Bearer; body `{ "itemIds": [...] }` |
 | GET | `/quests/available` | Bearer |
 | POST | `/quests/{id}/accept` | Bearer |
 | POST | `/quests/{id}/complete` | Bearer |

@@ -9,3 +9,19 @@ public sealed record InventoryItemDto(
     string Emoji);
 
 public sealed record EquippedDto(InventoryItemDto? Weapon, InventoryItemDto? Armor);
+
+public sealed record WeaponFusionRequest(IReadOnlyList<Guid> ItemIds = null!);
+
+public sealed record WeaponFusionPreviewDto(
+    IReadOnlyList<Guid> ItemIds,
+    string ResultName,
+    string ResultRarity,
+    int ResultBonus,
+    string Emoji,
+    long GoldCost,
+    int RequiredCount);
+
+public sealed record WeaponFusionResultDto(
+    InventoryItemDto Result,
+    PlayerSummaryDto Player,
+    long GoldCost);

@@ -1,4 +1,5 @@
 using IdleQuest.API.Auth;
+using IdleQuest.Application.DTOs;
 using IdleQuest.Application.Interfaces.Services;
 using IdleQuest.Domain;
 using IdleQuest.Domain.Enums;
@@ -59,5 +60,21 @@ public sealed class InventoryController : ControllerBase
     {
         var p = await _inv.UseAsync(User.GetPlayerId(), itemId, ct);
         return p is null ? NotFound() : Ok(p);
+    }
+
+    [HttpPost("fusion/preview")]
+    public async Task<IActionResult> PreviewFusion(
+        [FromBody] WeaponFusionRequest request, CancellationToken ct)
+    {
+        var preview = await _inv.PreviewWeaponFusionAsync(User.GetPlayerId(), request?.ItemIds ?? [], ct);
+        return preview is null ? NotFound() : Ok(preview);
+    }
+
+    [HttpPost("fusion")]
+    public async Task<IActionResult> Fuse(
+        [FromBody] WeaponFusionRequest request, CancellationToken ct)
+    {
+        var result = await _inv.FuseWeaponsAsync(User.GetPlayerId(), request?.ItemIds ?? [], ct);
+        return result is null ? NotFound() : Ok(result);
     }
 }
