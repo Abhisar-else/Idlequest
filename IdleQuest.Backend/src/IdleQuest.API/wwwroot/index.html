@@ -456,7 +456,6 @@ async function enterGame() {
     startSessionTimer();
     connectSignalR();
     setInterval(loadPlayer, 30000);
-    addToLog('Welcome back to IdleQuest!', 'amber');
     checkOfflineBadge();
 }
 
@@ -711,13 +710,12 @@ async function manualAttack() {
         if (!state) return;
         updateCombatUI(state);
 
-        // Show all new log lines (recentLog is ordered newest-first)
+        // Show only enemy responses and combat outcomes; player damage is
+        // represented by the enemy HP bar.
         if (state.recentLog && state.recentLog.length) {
-            // Index 1 = player attack message, index 0 = enemy retaliation or victory
-            const attackMsg = state.recentLog[1];
             const resultMsg = state.recentLog[0];
-            if (attackMsg) addToLog(attackMsg, 'orange');
-            if (resultMsg && resultMsg !== attackMsg) addToLog(resultMsg, 'red');
+            if (resultMsg && !resultMsg.startsWith('You hit') && !resultMsg.startsWith('Critical hit'))
+                addToLog(resultMsg, 'red');
         }
 
         // CombatResult: Ongoing=0, Victory=1, Defeat=2, Fled=3
