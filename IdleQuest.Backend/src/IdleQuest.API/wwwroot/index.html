@@ -254,25 +254,27 @@
                         <div id="def-value" class="text-3xl font-bold text-sky-300">0</div>
                     </div>
                 </div>
-                <div class="bg-zinc-900 border border-amber-400 p-3 rounded-xl flex items-center justify-between">
-                    <div class="flex items-center gap-x-3">
-                        <i class="fa-solid fa-coins text-yellow-300 text-2xl"></i>
-                        <div>
-                            <div class="text-xs tracking-widest">GOLD</div>
-                            <div id="gold" class="text-2xl font-bold text-yellow-300">0</div>
-                        </div>
-                        <div id="companion-summary" class="bg-zinc-900 border border-emerald-700 p-3 rounded-xl flex items-center gap-3">
-                            <div class="text-3xl">🐺</div>
+                <div class="bg-zinc-900 border border-amber-400 p-3 rounded-xl">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-x-3">
+                            <i class="fa-solid fa-coins text-yellow-300 text-2xl"></i>
                             <div>
-                                <div class="text-[10px] text-emerald-300">ACTIVE COMPANION</div>
-                                <div class="text-xs font-bold">Forest Wolf</div>
-                                <div class="text-[9px] text-zinc-400">+8% attack</div>
+                                <div class="text-xs tracking-widest">GOLD</div>
+                                <div id="gold" class="text-2xl font-bold text-yellow-300">0</div>
                             </div>
                         </div>
+                        <div onclick="claimIdleRewards()" id="claim-btn" class="relative text-[10px] bg-emerald-900 hover:bg-emerald-700 px-4 py-2 rounded-lg cursor-pointer flex items-center gap-x-1">
+                            <span id="idle-badge" class="hidden absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full animate-pulse"></span>
+                            <i class="fa-solid fa-clock"></i><span>CLAIM</span>
+                        </div>
                     </div>
-                    <div onclick="claimIdleRewards()" id="claim-btn" class="relative text-[10px] bg-emerald-900 hover:bg-emerald-700 px-4 py-2 rounded-lg cursor-pointer flex items-center gap-x-1">
-                        <span id="idle-badge" class="hidden absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full animate-pulse"></span>
-                        <i class="fa-solid fa-clock"></i><span>CLAIM</span>
+                    <div id="companion-summary" class="mt-3 pt-3 border-t border-emerald-900 flex items-center gap-3">
+                        <div class="text-3xl">🐺</div>
+                        <div>
+                            <div class="text-[10px] text-emerald-300">ACTIVE COMPANION</div>
+                            <div class="text-xs font-bold">Forest Wolf</div>
+                            <div class="text-[9px] text-zinc-400">+8% attack</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -739,17 +741,19 @@ function updateUI() {
         loadInventory();
     }
 
-    function renderCombatStage() {
-        if (!player) return;
-        const classEmojis = { Warrior: '🛡️', Mage: '🔥', Rogue: '🗡️' };
-        document.getElementById('combat-hero').textContent = classEmojis[player.class] || '🛡️';
-        document.getElementById('combat-hero-name').textContent = (player.heroName || player.username || 'HERO').toUpperCase();
+}
 
-        const companion = progressionData?.companions?.find(item => item.active);
-        document.getElementById('combat-companion').textContent = companion?.emoji || '✦';
-        document.getElementById('combat-companion-name').textContent =
-            companion ? companion.name.toUpperCase() : 'NO COMPANION';
-    }
+function renderCombatStage() {
+    if (!player) return;
+    const classEmojis = { Warrior: '🛡️', Mage: '🔥', Rogue: '🗡️' };
+    document.getElementById('combat-hero').textContent = classEmojis[player.class] || '🛡️';
+    document.getElementById('combat-hero-name').textContent =
+        (player.heroName || player.username || 'HERO').toUpperCase();
+
+    const companion = progressionData?.companions?.find(item => item.active);
+    document.getElementById('combat-companion').textContent = companion?.emoji || '✦';
+    document.getElementById('combat-companion-name').textContent =
+        companion ? companion.name.toUpperCase() : 'NO COMPANION';
 }
 
 // ─── QUESTS ────────────────────────────────────────────────────────────────
@@ -1026,46 +1030,47 @@ function updateCombatUI(state) {
             document.getElementById('hp-bar').style.background = '';
         }
 
-        function updateCombatStageEnemy(state) {
-            const enemy = document.getElementById('combat-enemy');
-            const name = document.getElementById('combat-enemy-name');
-            const hp = document.getElementById('combat-enemy-hp');
-            if (!enemy || !name || !hp) return;
-            enemy.textContent = state.enemyEmoji || '👹';
-            name.textContent = (state.enemyName || 'NO ENEMY').toUpperCase();
-            const percent = state.enemyMaxHp > 0
-                ? Math.max(0, Math.floor(state.enemyHp / state.enemyMaxHp * 100))
-                : 0;
-            hp.style.width = percent + '%';
-        }
+    }
+}
 
-        function animateCombatAttack(damage, state) {
-            const hero = document.getElementById('combat-hero');
-            const companion = document.getElementById('combat-companion');
-            const enemy = document.getElementById('combat-enemy');
-            const status = document.getElementById('combat-stage-status');
-            const animations = [
-                [hero, 'combat-hero-strike'],
-                [companion, 'combat-companion-strike'],
-                [enemy, 'combat-enemy-hit']
-            ];
-            animations.forEach(([element, animation]) => {
-                element.classList.remove(animation);
-                void element.offsetWidth;
-                element.classList.add(animation);
-                setTimeout(() => element.classList.remove(animation), 700);
-            });
-            if (status) status.textContent = damage > 0
-                ? `${damage} damage • ${state.enemyHp}/${state.enemyMaxHp} HP`
-                : 'The battle continues';
+function updateCombatStageEnemy(state) {
+    const enemy = document.getElementById('combat-enemy');
+    const name = document.getElementById('combat-enemy-name');
+    const hp = document.getElementById('combat-enemy-hp');
+    if (!enemy || !name || !hp) return;
+    enemy.textContent = state.enemyEmoji || '👹';
+    name.textContent = (state.enemyName || 'NO ENEMY').toUpperCase();
+    const percent = state.enemyMaxHp > 0
+        ? Math.max(0, Math.floor(state.enemyHp / state.enemyMaxHp * 100))
+        : 0;
+    hp.style.width = percent + '%';
+}
 
-            if (state.result === 0 || state.result === 'Ongoing') {
-                enemy.classList.remove('combat-enemy-attack');
-                void enemy.offsetWidth;
-                enemy.classList.add('combat-enemy-attack');
-                setTimeout(() => enemy.classList.remove('combat-enemy-attack'), 700);
-            }
-        }
+function animateCombatAttack(damage, state) {
+    const hero = document.getElementById('combat-hero');
+    const companion = document.getElementById('combat-companion');
+    const enemy = document.getElementById('combat-enemy');
+    const status = document.getElementById('combat-stage-status');
+    const animations = [
+        [hero, 'combat-hero-strike'],
+        [companion, 'combat-companion-strike'],
+        [enemy, 'combat-enemy-hit']
+    ];
+    animations.forEach(([element, animation]) => {
+        element.classList.remove(animation);
+        void element.offsetWidth;
+        element.classList.add(animation);
+        setTimeout(() => element.classList.remove(animation), 700);
+    });
+    if (status) status.textContent = damage > 0
+        ? `${damage} damage • ${state.enemyHp}/${state.enemyMaxHp} HP`
+        : 'The battle continues';
+
+    if (state.result === 0 || state.result === 'Ongoing') {
+        enemy.classList.remove('combat-enemy-attack');
+        void enemy.offsetWidth;
+        enemy.classList.add('combat-enemy-attack');
+        setTimeout(() => enemy.classList.remove('combat-enemy-attack'), 700);
     }
 }
 

@@ -72,6 +72,8 @@ public class Player
         if (w is not null) p.Equipment.WeaponId = w.Id;
         if (a is not null) p.Equipment.ArmorId = a.Id;
 
+        p.UnlockCompanion("forest-wolf");
+        p.SetCompanionActive("forest-wolf", true);
         p.CurrentHp = p.EffectiveStats().MaxHp;
 
         return p;

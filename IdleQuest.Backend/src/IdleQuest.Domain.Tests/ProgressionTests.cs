@@ -126,6 +126,17 @@ public sealed class ProgressionTests
             .Single(chapter => chapter.Id == "hollow-throne").Unlocked);
     }
 
+    [Fact]
+    public void NewPlayer_StartsWithForestWolfActive()
+    {
+        var player = CreatePlayer();
+        var wolf = player.GetCompanions()
+            .Single(companion => companion.Id == "forest-wolf");
+
+        Assert.True(wolf.Unlocked);
+        Assert.True(wolf.Active);
+    }
+
     private static Player CreatePlayer() =>
         Player.Create(
             Guid.NewGuid(),
