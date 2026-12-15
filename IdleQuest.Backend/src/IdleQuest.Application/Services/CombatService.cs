@@ -127,6 +127,8 @@ public sealed class CombatService : ICombatService
                       ?? throw new DomainException("Unknown dungeon.");
         if (player.Level < dungeon.RequiredLevel)
             throw new DomainException($"Reach level {dungeon.RequiredLevel} to enter this dungeon.");
+        if (!player.CanEnterStoryDungeon(dungeonId))
+            throw new DomainException("Complete the previous chapter before entering this dungeon.");
 
         if (player.CurrentHp <= 0)
         {

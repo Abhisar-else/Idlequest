@@ -13,13 +13,6 @@ window.IdleQuestStoryData = Object.freeze({
         next: "NEXT",
         close: "CLOSE",
         replay: "REPLAY",
-        mute: "MUTE",
-        unmute: "UNMUTE",
-        stop: "STOP",
-        play: "NARRATE",
-        volume: "VOICE",
-        ambience: "AMBIENCE",
-        skip: "SKIP",
         journal: "STORY JOURNAL"
     }
 });

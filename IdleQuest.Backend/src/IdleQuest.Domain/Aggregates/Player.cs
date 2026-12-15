@@ -370,6 +370,9 @@ public class Player
             .Where(entry => entry.Id.StartsWith("story-complete:", StringComparison.Ordinal))
             .Select(entry => entry.Id["story-complete:".Length..])
             .ToHashSet(StringComparer.Ordinal);
+        foreach (var chapter in ProgressionCatalog.StoryChapters.Where(chapter => chapter.DungeonId is not null))
+            if (BossVictoryCount(chapter.Id) > 0)
+                completed.Add(chapter.Id);
 
         return ProgressionCatalog.StoryChapters.Select((chapter, index) =>
         {
@@ -428,6 +431,9 @@ public class Player
         if (!Skills.Any(entry => entry.Id == key))
             Skills.Add(new SkillEntry { Id = key, Rank = 1 });
     }
+
+    public bool CanEnterStoryDungeon(string dungeonId) =>
+        GetStoryChapters().Any(chapter => chapter.Id == dungeonId && chapter.Unlocked);
 
     public void RecordBossVictory(DungeonDefinition dungeon)
     {

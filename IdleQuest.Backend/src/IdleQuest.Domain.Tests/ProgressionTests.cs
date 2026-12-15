@@ -137,6 +137,25 @@ public sealed class ProgressionTests
         Assert.True(wolf.Active);
     }
 
+    [Fact]
+    public void ExistingBossVictory_UnlocksNextStoryChapter()
+    {
+        var player = CreatePlayer();
+        player.Level = 8;
+        player.Skills.Add(new SkillEntry { Id = "boss:forest-guardian", Rank = 1 });
+
+        Assert.True(player.CanEnterStoryDungeon("shadow-tyrant"));
+    }
+
+    [Fact]
+    public void LockedDungeon_CannotBeEnteredWithoutPreviousChapter()
+    {
+        var player = CreatePlayer();
+        player.Level = 27;
+
+        Assert.False(player.CanEnterStoryDungeon("dragon-king"));
+    }
+
     private static Player CreatePlayer() =>
         Player.Create(
             Guid.NewGuid(),
