@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdleQuest.Domain", "src\IdleQuest.Domain\IdleQuest.Domain.csproj", "{A1A1A1A1-0001-0001-0001-000000000001}"
@@ -8,6 +8,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdleQuest.Infrastructure", "src\IdleQuest.Infrastructure\IdleQuest.Infrastructure.csproj", "{A1A1A1A1-0003-0003-0003-000000000003}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdleQuest.API", "src\IdleQuest.API\IdleQuest.API.csproj", "{A1A1A1A1-0004-0004-0004-000000000004}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{2E47B280-F1A4-4B08-97FE-96778DF9B46A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdleQuest.Domain.Tests", "src\IdleQuest.Domain.Tests\IdleQuest.Domain.Tests.csproj", "{6B1290C8-1A8E-4300-BF8C-E0A3DF3ADDB5}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -31,5 +35,12 @@ Global
 		{A1A1A1A1-0004-0004-0004-000000000004}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A1A1A1A1-0004-0004-0004-000000000004}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A1A1A1A1-0004-0004-0004-000000000004}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6B1290C8-1A8E-4300-BF8C-E0A3DF3ADDB5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6B1290C8-1A8E-4300-BF8C-E0A3DF3ADDB5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6B1290C8-1A8E-4300-BF8C-E0A3DF3ADDB5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6B1290C8-1A8E-4300-BF8C-E0A3DF3ADDB5}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{6B1290C8-1A8E-4300-BF8C-E0A3DF3ADDB5} = {2E47B280-F1A4-4B08-97FE-96778DF9B46A}
 	EndGlobalSection
 EndGlobal

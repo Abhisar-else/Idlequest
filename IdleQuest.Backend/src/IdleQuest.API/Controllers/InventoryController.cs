@@ -74,7 +74,8 @@ public sealed class InventoryController : ControllerBase
     public async Task<IActionResult> Fuse(
         [FromBody] WeaponFusionRequest request, CancellationToken ct)
     {
-        var result = await _inv.FuseWeaponsAsync(User.GetPlayerId(), request?.ItemIds ?? [], ct);
+        var result = await _inv.FuseWeaponsAsync(
+            User.GetPlayerId(), request?.ItemIds ?? [], request?.PreviewToken, ct);
         return result is null ? NotFound() : Ok(result);
     }
 }

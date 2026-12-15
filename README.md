@@ -134,6 +134,16 @@ Base URL example: `http://localhost:5098/api` (adjust to your run output).
 | POST | `/progression/companions/active` | Bearer; body `{ "companionId": "...", "active": true }` |
 | POST | `/progression/enchant` | Bearer; body `{ "itemId": "...", "enchantmentId": "holy" }` |
 | POST | `/combat/dungeon/{dungeonId}` | Bearer |
+
+### Tests
+
+```bash
+cd IdleQuest.Backend
+dotnet test IdleQuest.sln
+```
+
+The domain test project covers progression catalogs, Shadow Raven gold scaling,
+upgrade limits, fusion item protection, and collection bonuses.
 | GET | `/quests/available` | Bearer |
 | POST | `/quests/{id}/accept` | Bearer |
 | POST | `/quests/{id}/complete` | Bearer |

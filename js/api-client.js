@@ -54,8 +54,11 @@
         previewWeaponFusion: function (itemIds) {
             return requestWithToken(API_BASE_URL + '/inventory/fusion/preview', 'POST', { itemIds: itemIds });
         },
-        fuseWeapons: function (itemIds) {
-            return requestWithToken(API_BASE_URL + '/inventory/fusion', 'POST', { itemIds: itemIds });
+        fuseWeapons: function (itemIds, previewToken) {
+            return requestWithToken(API_BASE_URL + '/inventory/fusion', 'POST', {
+                itemIds: itemIds,
+                previewToken: previewToken
+            });
         },
         getProgression: function () { return requestWithToken(API_BASE_URL + '/progression'); },
         craftRecipe: function (recipeId) {

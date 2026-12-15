@@ -9,7 +9,6 @@ public static class ProgressionCatalog
     [
         new("goblin-tooth", "Goblin Tooth", "🦷", 0),
         new("troll-hide", "Troll Hide", "🟫", 0),
-        new("shadow-essence", "Shadow Essence", "🌑", 0),
         new("ancient-core", "Ancient Core", "💎", 0),
         new("dragon-scale", "Dragon Scale", "🐉", 0),
         new("iron-ore", "Iron Ore", "⛓️", 0),

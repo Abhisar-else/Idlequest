@@ -20,5 +20,5 @@ public interface IInventoryService
         Guid playerId, IReadOnlyList<Guid> itemIds, CancellationToken ct = default);
 
     Task<WeaponFusionResultDto?> FuseWeaponsAsync(
-        Guid playerId, IReadOnlyList<Guid> itemIds, CancellationToken ct = default);
+        Guid playerId, IReadOnlyList<Guid> itemIds, string? previewToken, CancellationToken ct = default);
 }

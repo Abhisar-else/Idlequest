@@ -44,7 +44,7 @@ public sealed class NpcAppService : INpcAppService
             var item = await _items.GetByIdAsync(row.ItemId, ct);
             if (item is null) continue;
             result.Add(new InventoryItemDto(item.Id, item.Name, item.Slot.ToString(), item.Rarity.ToString(),
-                item.StatBonus.Attack + item.StatBonus.Defense + item.StatBonus.MaxHp / 5, item.Emoji));
+                item.StatBonus.Attack + item.StatBonus.Defense + item.StatBonus.MaxHp / 5, 0, item.Emoji));
         }
 
         return result;

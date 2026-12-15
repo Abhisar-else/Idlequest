@@ -197,6 +197,12 @@ public class Player
 
     public void AddGold(long g) => Gold = Math.Max(0, Gold + g);
 
+    public float GoldMultiplier =>
+        GetCompanions()
+            .Where(companion => companion.Active && companion.Id == "shadow-raven")
+            .Select(companion => 1.10f + (companion.Level - 1) * 0.01f)
+            .FirstOrDefault(1f);
+
     public string? GetEnchantment(Guid itemId)
     {
         var prefix = $"enchantment:{itemId}:";
@@ -413,12 +419,23 @@ public class Player
         if (item.Slot is not (ItemSlot.Weapon or ItemSlot.Armor))
             throw new DomainException("Only weapons and armor can be upgraded.");
 
-        var level = Math.Max(1, item.Bonus / 10);
-        var cost = 100L * level;
+        var upgradeLevel = ItemUpgradeLevel(itemId);
+        if (upgradeLevel >= 10)
+            throw new DomainException("This item has reached its maximum upgrade level.");
+
+        var cost = 100L * (upgradeLevel + 1);
         if (Gold < cost) throw new DomainException($"You need {cost} gold.");
         Gold -= cost;
         item.Bonus += Math.Max(1, (int)Math.Ceiling(item.Bonus * 0.10f));
+        var entry = Skills.FirstOrDefault(skill => skill.Id == $"item-upgrade:{itemId}");
+        if (entry is null)
+            Skills.Add(new SkillEntry { Id = $"item-upgrade:{itemId}", Rank = 1 });
+        else
+            entry.Rank++;
     }
+
+    public int ItemUpgradeLevel(Guid itemId) =>
+        Skills.FirstOrDefault(skill => skill.Id == $"item-upgrade:{itemId}")?.Rank ?? 0;
 
     public IReadOnlyDictionary<string, int> SalvageItem(Guid itemId)
     {
@@ -450,6 +467,7 @@ public class Player
         };
         Inventory.RemoveAll(entry => entry.Id == itemId);
         Skills.RemoveAll(skill => skill.Id.StartsWith($"enchantment:{itemId}:", StringComparison.Ordinal));
+        Skills.RemoveAll(skill => skill.Id == $"item-upgrade:{itemId}");
         AddMaterial(materialId, quantity);
         return new Dictionary<string, int> { [materialId] = quantity };
     }
@@ -532,6 +550,7 @@ public class Player
         {
             Inventory.RemoveAll(i => i.Id == item.Id);
             Skills.RemoveAll(skill => skill.Id.StartsWith($"enchantment:{item.Id}:", StringComparison.Ordinal));
+            Skills.RemoveAll(skill => skill.Id == $"item-upgrade:{item.Id}");
         }
 
         Gold -= plan.GoldCost;
@@ -608,6 +627,7 @@ public class Player
         if (item.Id == Equipment.ArmorId) Equipment.ArmorId = null;
         Inventory.RemoveAll(i => i.Id == itemId);
         Skills.RemoveAll(skill => skill.Id.StartsWith($"enchantment:{itemId}:", StringComparison.Ordinal));
+        Skills.RemoveAll(skill => skill.Id == $"item-upgrade:{itemId}");
         var price = 10 + item.Bonus * (item.Rarity switch
         {
             ItemRarity.Common => 2,

@@ -6,6 +6,7 @@ public sealed record InventoryItemDto(
     string Slot,
     string Rarity,
     int Bonus,
+    int UpgradeLevel,
     string Emoji,
     string? Enchantment = null,
     string? EnchantmentEffect = null,
@@ -13,7 +14,7 @@ public sealed record InventoryItemDto(
 
 public sealed record EquippedDto(InventoryItemDto? Weapon, InventoryItemDto? Armor);
 
-public sealed record WeaponFusionRequest(IReadOnlyList<Guid> ItemIds = null!);
+public sealed record WeaponFusionRequest(IReadOnlyList<Guid> ItemIds = null!, string? PreviewToken = null);
 
 public sealed record WeaponFusionPreviewDto(
     IReadOnlyList<Guid> ItemIds,
@@ -23,7 +24,8 @@ public sealed record WeaponFusionPreviewDto(
     string Emoji,
     long GoldCost,
     int RequiredCount,
-    IReadOnlyDictionary<string, int> Materials);
+    IReadOnlyDictionary<string, int> Materials,
+    string PreviewToken);
 
 public sealed record WeaponFusionResultDto(
     InventoryItemDto Result,

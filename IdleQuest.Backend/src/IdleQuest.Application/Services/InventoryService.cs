@@ -7,6 +7,8 @@ using IdleQuest.Domain.Aggregates;
 using IdleQuest.Domain.Enums;
 using IdleQuest.Domain.Progression;
 using IdleQuest.Domain.Supporting;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace IdleQuest.Application.Services;
 
@@ -108,6 +110,7 @@ public sealed class InventoryService : IInventoryService
         var p = await _players.GetByIdAsync(playerId, ct) ?? throw new DomainException("Player not found.");
         itemIds ??= Array.Empty<Guid>();
         var plan = p.PreviewWeaponFusion(itemIds);
+        var previewToken = CreateFusionPreviewToken(p, itemIds);
         return new WeaponFusionPreviewDto(
             itemIds.Distinct().ToList(),
             plan.ResultName,
@@ -116,14 +119,18 @@ public sealed class InventoryService : IInventoryService
             plan.Emoji,
             plan.GoldCost,
             plan.RequiredCount,
-            plan.Materials);
+            plan.Materials,
+            previewToken);
     }
 
     public async Task<WeaponFusionResultDto?> FuseWeaponsAsync(
-        Guid playerId, IReadOnlyList<Guid> itemIds, CancellationToken ct = default)
+        Guid playerId, IReadOnlyList<Guid> itemIds, string? previewToken, CancellationToken ct = default)
     {
         var p = await _players.GetByIdAsync(playerId, ct) ?? throw new DomainException("Player not found.");
         itemIds ??= Array.Empty<Guid>();
+        var computedPreviewToken = CreateFusionPreviewToken(p, itemIds);
+        if (!string.Equals(computedPreviewToken, previewToken, StringComparison.Ordinal))
+            throw new DomainException("Fusion preview is stale. Review the selected weapons again.");
         var (result, plan) = p.FuseWeapons(itemIds);
         await _players.UpdateAsync(p, ct);
         await _cache.RemoveAsync($"player:{playerId}", ct);
@@ -146,9 +153,21 @@ public sealed class InventoryService : IInventoryService
             i.Slot.ToString(),
             i.Rarity.ToString(),
             i.Bonus,
+            p.ItemUpgradeLevel(i.Id),
             i.Emoji,
             enchantment?.Name,
             enchantment?.Effect,
             enchantment is null ? i.Name : $"{i.Name} {enchantment.Suffix}");
+    }
+
+    private static string CreateFusionPreviewToken(Player player, IEnumerable<Guid> itemIds)
+    {
+        var selected = itemIds.Distinct().OrderBy(id => id)
+            .Select(id => player.FindInventory(id))
+            .Where(item => item is not null)
+            .Select(item => $"{item!.Id:N}|{item.Name}|{item.Rarity}|{item.Bonus}|{player.ItemUpgradeLevel(item.Id)}|{item.Id == player.Equipment.WeaponId}");
+        var payload = string.Join("\n", selected);
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(payload));
+        return Convert.ToHexString(hash);
     }
 }

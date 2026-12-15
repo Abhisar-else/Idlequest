@@ -260,7 +260,8 @@ public sealed class CombatService : ICombatService
 
             var dungeon = ProgressionCatalog.FindDungeonByEnemyId(session.EnemyEntityId);
             var xp = dungeon?.XpReward ?? 60 + session.EnemyLevel * 12 + Rng.Next(40);
-            var gold = dungeon?.GoldReward ?? 18 + Rng.Next(45) + session.EnemyLevel * 2;
+            var baseGold = dungeon?.GoldReward ?? 18 + Rng.Next(45) + session.EnemyLevel * 2;
+            var gold = (long)Math.Round(baseGold * player.GoldMultiplier);
 
             player.GainExperience(xp);
             player.AddGold(gold);
@@ -395,11 +396,7 @@ public sealed class CombatService : ICombatService
 
         var capped = Math.Min(8.0, offline.TotalHours);
         var xp     = (long)(capped * (12 + player.Level * 3));
-        var goldMultiplier = player.GetCompanions()
-            .Where(companion => companion.Active && companion.Id == "shadow-raven")
-            .Select(companion => 1.10f + (companion.Level - 1) * 0.01f)
-            .FirstOrDefault(1f);
-        var gold = (long)(capped * (8 + player.Level * 2) * goldMultiplier);
+        var gold = (long)(capped * (8 + player.Level * 2) * player.GoldMultiplier);
 
         player.GainExperience(xp);
         player.AddGold(gold);

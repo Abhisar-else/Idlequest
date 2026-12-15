@@ -1241,7 +1241,7 @@ function renderInventory() {
             <div class="text-xs font-bold">${item.displayName || item.name}</div>
             <div class="text-[10px] ${rarityColor} mb-1">${item.rarity || 'Common'}</div>
             <div class="text-[10px] text-amber-400 mb-2">${item.slot}</div>
-            <div class="text-emerald-400 text-xs mb-3">${isConsumable ? '❤️ Restores HP' : '+' + item.bonus + ' bonus'}</div>
+            <div class="text-emerald-400 text-xs mb-3">${isConsumable ? '❤️ Restores HP' : '+' + item.bonus + ' bonus'}${item.upgradeLevel ? ` • +${item.upgradeLevel} upgrade${item.upgradeLevel === 1 ? '' : 's'}` : ''}</div>
             ${item.enchantment ? `<div class="text-[9px] text-violet-300 mb-2">${item.enchantment}: ${item.enchantmentEffect}</div>` : ''}
             <div class="grid grid-cols-2 gap-1">
                 ${isWeapon && !isEquipped
@@ -1255,7 +1255,7 @@ function renderInventory() {
                         : `<button onclick="equipItem('${item.id}')" class="text-[9px] bg-amber-900 hover:bg-amber-700 px-2 py-1 rounded text-amber-200">EQUIP</button>`
                 }
                 ${isWeapon || item.slot === 'Armor'
-                    ? `<button onclick="upgradeItem('${item.id}')" class="text-[9px] bg-blue-900 hover:bg-blue-700 px-2 py-1 rounded text-blue-200">UPGRADE</button>
+                    ? `<button onclick="upgradeItem('${item.id}')" class="text-[9px] bg-blue-900 hover:bg-blue-700 px-2 py-1 rounded text-blue-200" ${item.upgradeLevel >= 10 ? 'disabled' : ''}>${item.upgradeLevel >= 10 ? 'MAX LEVEL' : 'UPGRADE'}</button>
                        <button onclick="salvageItem('${item.id}')" class="text-[9px] bg-red-950 hover:bg-red-800 px-2 py-1 rounded text-red-200">SALVAGE</button>`
                     : ''
                 }
@@ -1360,7 +1360,10 @@ async function confirmFusion() {
     if (!fusionPreview) return;
     if (!window.confirm(`Fuse ${fusionSelection.length} weapons into ${fusionPreview.resultName} for ${fusionPreview.goldCost} gold?`)) return;
     try {
-        const result = await apiFetch('/inventory/fusion', 'POST', { itemIds: fusionSelection });
+        const result = await apiFetch('/inventory/fusion', 'POST', {
+            itemIds: fusionSelection,
+            previewToken: fusionPreview.previewToken
+        });
         player = result.player;
         updateUI();
         fusionSelection = [];
