@@ -131,9 +131,9 @@ public static class ProgressionCatalog
             "The Hollow Throne", "👑", 50, null, "The Hollow King",
             "",
             "The five guardians were never the true enemy. They protected the path to the Hollow Throne.",
-            "The final chapter will be revealed when the Hollow King becomes a playable encounter.",
-            "The Hollow King awaits beyond the Seven Seals.",
-            "The first protector of the Seven Seals.",
+            "The Hollow King raises his hand, but the Last Chronicler steps between you. \"I was the first guardian,\" he says. \"I watched every hero arrive, and I chose you to reveal the truth.\"",
+            "The Hollow King awaits beyond the Seven Seals. The Last Chronicler has been guiding you from the beginning.",
+            "The first guardian of the Seven Seals, and the voice that guided your pilgrimage.",
             "The Hollow King remains locked until the final campaign is implemented.")
     ];
 

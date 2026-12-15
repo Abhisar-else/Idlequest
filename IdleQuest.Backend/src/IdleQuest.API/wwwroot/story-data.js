@@ -17,6 +17,8 @@ window.IdleQuestStoryData = Object.freeze({
         unmute: "UNMUTE",
         stop: "STOP",
         play: "NARRATE",
+        volume: "VOICE",
+        ambience: "AMBIENCE",
         skip: "SKIP",
         journal: "STORY JOURNAL"
     }

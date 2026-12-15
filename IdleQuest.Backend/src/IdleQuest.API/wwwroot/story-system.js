@@ -11,6 +11,7 @@
     class NarratorAudioService {
         constructor() {
             this.muted = localStorage.getItem("iq_narrator_muted") === "true";
+            this.volume = Number(localStorage.getItem("iq_narrator_volume") || "0.9");
             this.voice = null;
             this.synthesis = window.speechSynthesis;
             this.onStatus = null;
@@ -36,7 +37,7 @@
             utterance.voice = this.voice || this.selectVoice();
             utterance.rate = 0.82;
             utterance.pitch = 0.78;
-            utterance.volume = 0.9;
+            utterance.volume = this.muted ? 0 : this.volume;
             utterance.onstart = () => this.report("Narrating");
             utterance.onend = () => this.report("Narration complete");
             utterance.onerror = () => this.report("Narration unavailable");
@@ -63,12 +64,76 @@
             return this.muted;
         }
 
+        setVolume(value) {
+            this.volume = Math.min(1, Math.max(0, Number(value) || 0));
+            localStorage.setItem("iq_narrator_volume", String(this.volume));
+        }
+
         report(status) {
             if (this.onStatus) this.onStatus(status);
         }
     }
 
+    class AmbientAudioService {
+        constructor() {
+            this.context = null;
+            this.master = null;
+            this.enabled = false;
+            this.volume = Number(localStorage.getItem("iq_ambient_volume") || "0.12");
+        }
+
+        async toggle() {
+            if (this.enabled) {
+                this.stop();
+                return false;
+            }
+            if (!window.AudioContext && !window.webkitAudioContext) return false;
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            this.context ||= new AudioContextClass();
+            await this.context.resume();
+
+            const buffer = this.context.createBuffer(1, this.context.sampleRate * 2, this.context.sampleRate);
+            const samples = buffer.getChannelData(0);
+            let previous = 0;
+            for (let index = 0; index < samples.length; index++) {
+                const white = Math.random() * 2 - 1;
+                previous = previous * 0.985 + white * 0.015;
+                samples[index] = previous;
+            }
+
+            const source = this.context.createBufferSource();
+            const filter = this.context.createBiquadFilter();
+            this.master = this.context.createGain();
+            source.buffer = buffer;
+            source.loop = true;
+            filter.type = "lowpass";
+            filter.frequency.value = 420;
+            this.master.gain.value = this.volume;
+            source.connect(filter).connect(this.master).connect(this.context.destination);
+            source.start();
+            this.source = source;
+            this.enabled = true;
+            return true;
+        }
+
+        stop() {
+            if (this.source) {
+                try { this.source.stop(); } catch (_) {}
+                this.source.disconnect();
+                this.source = null;
+            }
+            this.enabled = false;
+        }
+
+        setVolume(value) {
+            this.volume = Math.min(0.35, Math.max(0, Number(value) || 0));
+            localStorage.setItem("iq_ambient_volume", String(this.volume));
+            if (this.master) this.master.gain.value = this.volume;
+        }
+    }
+
     const narrator = new NarratorAudioService();
+    const ambience = new AmbientAudioService();
 
     function escapeHtml(value) {
         return String(value ?? "")
@@ -106,6 +171,11 @@
                 <button onclick="StorySystem.resumeNarration()" class="bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded">RESUME</button>
                 <button data-narrator-mute onclick="StorySystem.toggleMute()" class="bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded">${narrator.muted ? data.controls.unmute : data.controls.mute}</button>
                 <button onclick="StorySystem.stopNarration()" class="bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded">${data.controls.stop}</button>
+                <label class="flex items-center gap-2">${data.controls.volume}
+                    <input type="range" min="0" max="1" step="0.05" value="${narrator.volume}"
+                        onchange="StorySystem.setNarratorVolume(this.value)" class="w-20">
+                </label>
+                <button data-ambience onclick="StorySystem.toggleAmbience()" class="bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded">${data.controls.ambience}</button>
                 <span id="narrator-status" class="text-zinc-400">${narrator.available ? "Narrator ready" : "Narration unavailable"}</span>
             </div>
         `;
@@ -140,6 +210,7 @@
             }
         ];
         const page = pages[pageIndex];
+        currentDialogueText = page.text;
         modal().classList.remove("hidden");
         modalContent().innerHTML = `
             <div class="min-h-screen flex items-center justify-center p-3 sm:p-6 bg-[radial-gradient(circle_at_top,#3a2818,#09070b_72%)]">
@@ -150,7 +221,10 @@
                             <button onclick="StorySystem.close()" class="text-xs font-bold hover:text-red-900">${data.controls.close}</button>
                         </div>
                         <div class="text-center my-8">
-                            <div class="text-6xl mb-5">${page.emoji}</div>
+                            <div class="story-illustration relative mx-auto w-44 h-44 rounded-full border-4 border-amber-900/60 bg-[radial-gradient(circle_at_50%_30%,#f6dfa2,#8d622d_55%,#20140c)] flex items-center justify-center text-7xl shadow-2xl">
+                                <span class="drop-shadow-lg">${page.emoji}</span>
+                                <span class="absolute -inset-3 rounded-full border border-amber-900/30"></span>
+                            </div>
                             <h2 class="text-3xl sm:text-5xl font-bold leading-tight">${escapeHtml(page.title)}</h2>
                             <p class="mt-3 text-sm italic opacity-70">${escapeHtml(page.subtitle)}</p>
                         </div>
@@ -296,6 +370,7 @@
         if (!state) await loadState();
         if (!state) return;
         if (state.introSeen) return;
+        currentDialogueText = data.openingText + " " + data.openingPrompt;
         const chapter = state.chapters.find(item => item.id === "forest-guardian");
         modal().classList.remove("hidden");
         modalContent().innerHTML = `
@@ -417,6 +492,16 @@
                 narrator.muted ? "Narration muted" : "Narration ready";
     }
 
+    function setNarratorVolume(value) {
+        narrator.setVolume(value);
+    }
+
+    async function toggleAmbience() {
+        const enabled = await ambience.toggle();
+        const button = document.querySelector("[data-ambience]");
+        if (button) button.textContent = enabled ? "AMBIENCE ON" : data.controls.ambience;
+    }
+
     narrator.onStatus = status => {
         const element = document.getElementById("narrator-status");
         if (element) element.textContent = status;
@@ -436,6 +521,8 @@
         skipDialogue,
         narrate,
         toggleMute,
+        setNarratorVolume,
+        toggleAmbience,
         pauseNarration: () => narrator.pause(),
         resumeNarration: () => narrator.resume(),
         stopNarration: () => narrator.stop(),

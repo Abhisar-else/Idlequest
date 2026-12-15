@@ -53,9 +53,45 @@
             animation: blink 0.8s steps(2) infinite;
         }
         @keyframes blink { 50% { opacity: 0; } }
+        .combat-stage {
+            background:
+                linear-gradient(180deg, rgba(17, 24, 39, .12), rgba(9, 9, 20, .82)),
+                radial-gradient(circle at 50% 20%, #4a3218 0%, #19162b 45%, #080914 100%);
+            min-height: 250px;
+            overflow: hidden;
+        }
+        .combat-fighter { transition: transform .18s ease, filter .18s ease; }
+        .combat-hero-strike { animation: heroStrike .55s ease-in-out; }
+        .combat-companion-strike { animation: companionStrike .65s ease-in-out .08s; }
+        .combat-enemy-hit { animation: enemyHit .55s ease-in-out .12s; }
+        .combat-enemy-attack { animation: enemyAttack .55s ease-in-out; }
+        .combat-float { animation: combatFloat 2.4s ease-in-out infinite; }
+        @keyframes heroStrike {
+            0%, 100% { transform: translateX(0) rotate(0); }
+            45% { transform: translateX(78px) rotate(-8deg) scale(1.12); }
+        }
+        @keyframes companionStrike {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            45% { transform: translateX(58px) translateY(-18px) scale(1.16); }
+        }
+        @keyframes enemyHit {
+            0%, 100% { transform: translateX(0); filter: none; }
+            35% { transform: translateX(16px) scale(.92); filter: brightness(2) sepia(.4); }
+        }
+        @keyframes enemyAttack {
+            0%, 100% { transform: translateX(0); }
+            45% { transform: translateX(-68px) scale(1.12); }
+        }
+        @keyframes combatFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
         @media (prefers-reduced-motion: reduce) {
             .story-typewriter::after { animation: none; }
             .story-page, .story-dialogue { transition: none !important; }
+            .combat-hero-strike, .combat-companion-strike,
+            .combat-enemy-hit, .combat-enemy-attack,
+            .combat-float { animation: none !important; }
         }
         html, body { min-width: 320px; overflow-x: hidden; }
         #game-screen { width: 100%; }
@@ -304,6 +340,29 @@
                         <div id="available-quests" class="mt-4 space-y-2 hidden"></div>
                     </div>
 
+                    <div class="col-span-12 bg-zinc-900 border border-amber-400 rounded-3xl p-5 pixel-border">
+                        <div class="flex items-center justify-between border-b border-amber-900 pb-3 mb-3">
+                            <div class="uppercase text-xs tracking-widest">Battlefield</div>
+                            <div id="combat-stage-status" class="text-[9px] text-zinc-400">Awaiting your next encounter</div>
+                        </div>
+                        <div id="combat-stage" class="combat-stage rounded-2xl border border-zinc-700 p-4">
+                            <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-3 h-full">
+                                <div class="flex flex-col items-center justify-end">
+                                    <div id="combat-hero" class="combat-fighter combat-float text-5xl sm:text-7xl">🛡️</div>
+                                    <div id="combat-hero-name" class="text-[9px] text-amber-300 mt-2">HERO</div>
+                                </div>
+                                <div class="flex flex-col items-center justify-end pb-8">
+                                    <div id="combat-companion" class="combat-fighter combat-float text-3xl sm:text-5xl">🐺</div>
+                                    <div id="combat-companion-name" class="text-[8px] text-emerald-300 mt-2">FOREST WOLF</div>
+                                </div>
+                                <div class="flex flex-col items-center justify-end">
+                                    <div id="combat-enemy" class="combat-fighter combat-float text-5xl sm:text-7xl">👹</div>
+                                    <div id="combat-enemy-name" class="text-[9px] text-red-300 mt-2">NO ENEMY</div>
+                                    <div class="w-full max-w-[150px] stat-bar mt-2"><div id="combat-enemy-hp" class="stat-fill bg-red-500" style="width:100%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -670,6 +729,7 @@ function updateUI() {
 
     document.getElementById('current-zone').textContent = p.currentZoneName || ('Zone ' + (p.currentZoneId || 1));
     currentZoneId = p.currentZoneId || 1;
+    renderCombatStage();
 
     // FIX: p.activeQuests does not exist; use local tracking array
     renderQuestList(activeQuestsLocal);
@@ -677,6 +737,18 @@ function updateUI() {
     // Invalidate cached inventory so it reloads fresh if inventory tab is open
     if (!document.getElementById('screen-3').classList.contains('hidden')) {
         loadInventory();
+    }
+
+    function renderCombatStage() {
+        if (!player) return;
+        const classEmojis = { Warrior: '🛡️', Mage: '🔥', Rogue: '🗡️' };
+        document.getElementById('combat-hero').textContent = classEmojis[player.class] || '🛡️';
+        document.getElementById('combat-hero-name').textContent = (player.heroName || player.username || 'HERO').toUpperCase();
+
+        const companion = progressionData?.companions?.find(item => item.active);
+        document.getElementById('combat-companion').textContent = companion?.emoji || '✦';
+        document.getElementById('combat-companion-name').textContent =
+            companion ? companion.name.toUpperCase() : 'NO COMPANION';
     }
 }
 
@@ -819,11 +891,16 @@ async function startCombat() {
         const state = await apiFetch(`/combat/start/${currentZoneId}`, 'POST');
         if (!state) return;
 
-        activeCombat = { sessionId: state.sessionId, enemyMaxHp: state.enemyMaxHp };
+        activeCombat = {
+            sessionId: state.sessionId,
+            enemyMaxHp: state.enemyMaxHp,
+            enemyHp: state.enemyHp
+        };
         document.getElementById('enemy-name').textContent   = state.enemyName;
         document.getElementById('enemy-level').textContent  = `LVL ${state.enemyLevel}`;
         document.getElementById('enemy-emoji').textContent  = state.enemyEmoji || '👹';
         document.getElementById('enemy-hp-max').textContent = state.enemyMaxHp;
+        updateCombatStageEnemy(state);
 
         // Refresh player data from server so sidebar HP bar reflects the revive
         await loadPlayer();
@@ -849,6 +926,7 @@ async function startDungeon(dungeonId) {
         activeCombat = {
             sessionId: state.sessionId,
             enemyMaxHp: state.enemyMaxHp,
+            enemyHp: state.enemyHp,
             isBoss: true,
             chapterId: dungeonId
         };
@@ -856,6 +934,7 @@ async function startDungeon(dungeonId) {
         document.getElementById('enemy-level').textContent = `BOSS LVL ${state.enemyLevel}`;
         document.getElementById('enemy-emoji').textContent = state.enemyEmoji || '👹';
         document.getElementById('enemy-hp-max').textContent = state.enemyMaxHp;
+        updateCombatStageEnemy(state);
         await loadPlayer();
         updateCombatUI(state);
         switchTab(2);
@@ -866,10 +945,13 @@ async function manualAttack() {
     if (!activeCombat) return;
     const btn = document.getElementById('attack-btn');
     btn.disabled = true;
+    const previousEnemyHp = activeCombat.enemyHp ?? activeCombat.enemyMaxHp;
     try {
         const state = await apiFetch(`/combat/${activeCombat.sessionId}/attack`, 'POST');
         if (!state) return;
+        activeCombat.enemyHp = state.enemyHp;
         updateCombatUI(state);
+        animateCombatAttack(Math.max(0, previousEnemyHp - state.enemyHp), state);
 
         // CombatResult: Ongoing=0, Victory=1, Defeat=2, Fled=3
         if (state.result === 1 || state.result === 'Victory') {
@@ -927,6 +1009,7 @@ function updateCombatUI(state) {
     const pct   = Math.max(0, Math.floor(state.enemyHp / maxHp * 100));
     document.getElementById('enemy-hp-bar').style.width  = pct + '%';
     document.getElementById('enemy-hp-text').textContent = Math.max(0, state.enemyHp);
+    updateCombatStageEnemy(state);
 
     // FIX: also update the sidebar player HP bar in real-time during combat.
     // Previously the sidebar HP only updated when loadPlayer() was called (after
@@ -941,6 +1024,47 @@ function updateCombatUI(state) {
             document.getElementById('hp-bar').style.background = '#ef4444';
         } else {
             document.getElementById('hp-bar').style.background = '';
+        }
+
+        function updateCombatStageEnemy(state) {
+            const enemy = document.getElementById('combat-enemy');
+            const name = document.getElementById('combat-enemy-name');
+            const hp = document.getElementById('combat-enemy-hp');
+            if (!enemy || !name || !hp) return;
+            enemy.textContent = state.enemyEmoji || '👹';
+            name.textContent = (state.enemyName || 'NO ENEMY').toUpperCase();
+            const percent = state.enemyMaxHp > 0
+                ? Math.max(0, Math.floor(state.enemyHp / state.enemyMaxHp * 100))
+                : 0;
+            hp.style.width = percent + '%';
+        }
+
+        function animateCombatAttack(damage, state) {
+            const hero = document.getElementById('combat-hero');
+            const companion = document.getElementById('combat-companion');
+            const enemy = document.getElementById('combat-enemy');
+            const status = document.getElementById('combat-stage-status');
+            const animations = [
+                [hero, 'combat-hero-strike'],
+                [companion, 'combat-companion-strike'],
+                [enemy, 'combat-enemy-hit']
+            ];
+            animations.forEach(([element, animation]) => {
+                element.classList.remove(animation);
+                void element.offsetWidth;
+                element.classList.add(animation);
+                setTimeout(() => element.classList.remove(animation), 700);
+            });
+            if (status) status.textContent = damage > 0
+                ? `${damage} damage • ${state.enemyHp}/${state.enemyMaxHp} HP`
+                : 'The battle continues';
+
+            if (state.result === 0 || state.result === 'Ongoing') {
+                enemy.classList.remove('combat-enemy-attack');
+                void enemy.offsetWidth;
+                enemy.classList.add('combat-enemy-attack');
+                setTimeout(() => enemy.classList.remove('combat-enemy-attack'), 700);
+            }
         }
     }
 }
@@ -1026,6 +1150,7 @@ function renderProgression() {
     const collectionSets = progressionData.collectionSets || [];
     const weapons = (inventoryData?.items || []).filter(item => item.slot === 'Weapon');
     const activeCompanion = companions.find(companion => companion.active);
+    renderCombatStage();
     const companionSummary = document.getElementById('companion-summary');
     if (activeCompanion && companionSummary) {
         companionSummary.innerHTML = `
