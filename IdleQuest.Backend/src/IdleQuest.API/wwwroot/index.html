@@ -1243,7 +1243,7 @@ function renderInventory() {
             <div class="text-[10px] text-amber-400 mb-2">${item.slot}</div>
             <div class="text-emerald-400 text-xs mb-3">${isConsumable ? '❤️ Restores HP' : '+' + item.bonus + ' bonus'}</div>
             ${item.enchantment ? `<div class="text-[9px] text-violet-300 mb-2">${item.enchantment}: ${item.enchantmentEffect}</div>` : ''}
-            <div class="flex flex-wrap gap-1 justify-center">
+            <div class="grid grid-cols-2 gap-1">
                 ${isWeapon && !isEquipped
                     ? `<button onclick="toggleFusionSelection('${item.id}')" class="text-[9px] ${isSelected ? 'bg-purple-600 text-white' : 'bg-purple-950 hover:bg-purple-800 text-purple-200'} px-2 py-1 rounded">${isSelected ? 'SELECTED' : 'FUSE'}</button>`
                     : ''
