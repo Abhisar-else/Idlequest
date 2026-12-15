@@ -59,6 +59,7 @@ builder.Services.AddScoped<IQuestAppService,   QuestAppService>();
 builder.Services.AddScoped<ISaveLoadService,   SaveLoadService>();
 builder.Services.AddScoped<INpcAppService,     NpcAppService>();
 builder.Services.AddScoped<IProgressionService, ProgressionService>();
+builder.Services.AddScoped<IStoryService, StoryService>();
 
 // ── SignalR (+ optional Redis backplane) ─────────────────────────────────────
 var signalr = builder.Services.AddSignalR();

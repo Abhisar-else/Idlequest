@@ -85,6 +85,58 @@ public static class ProgressionCatalog
             8, 18, 12, 0.05f)
     ];
 
+    public static IReadOnlyList<StoryChapterDefinition> StoryChapters { get; } =
+    [
+        new("forest-guardian", "I", "The Whispering Woods", "The Awakening",
+            "Whispering Woods", "🌲", 1, "forest-guardian", "Forest Guardian",
+            "forest-wolf",
+            "The world has forgotten the light. Your journey has not. You begin with a Rusty Sword, a Cloth Tunic, and the determination to survive.",
+            "The guardian falls to its knees. The darkness leaves its body, revealing a small wolf hiding behind the ancient throne. It approaches you, sensing that your journey has only begun.",
+            "The forest remembers every warrior who has fallen.",
+            "The last protector of the Whispering Woods.",
+            "Goblin Scouts and Forest Trolls roam the woods, carrying fragments of the guardian's broken covenant."),
+        new("shadow-tyrant", "II", "The Shadow Forest", "The First Fragment",
+            "Shadow Forest", "🌑", 8, "shadow-tyrant", "Shadow Tyrant",
+            "shadow-raven",
+            "Beyond the woods lies a forest where sunlight has not reached for a hundred years. The souls of fallen warriors wander endlessly.",
+            "As the tyrant disappears, a raven descends from the darkness. It carries a fragment of an ancient map. Dragon Peaks waits beyond the forgotten runes.",
+            "Your shadow will be the last thing you see.",
+            "A messenger who remembers the forgotten souls.",
+            "Shadow Wraiths stalk the forest, feeding on memories stolen from fallen warriors."),
+        new("dragon-king", "III", "Dragon Peaks", "The Dragon's Oath",
+            "Dragon Peaks", "🏔️", 27, "dragon-king", "Dragon King",
+            "baby-drake",
+            "The third seal lies beyond the mountains, guarded by creatures older than human kingdoms.",
+            "The dragon's flames disappear. A young drake emerges from the ashes, believing you may be the last person capable of saving its kind.",
+            "No mortal has ever conquered the skies.",
+            "The final descendant of the ancient dragons.",
+            "Young Drakes guard the mountain paths and remember the old oath of the skies."),
+        new("divine-sentinel", "IV", "The Cursed Ruins", "The Sacred Gate",
+            "Cursed Ruins", "🏛️", 40, "divine-sentinel", "Divine Sentinel",
+            "guardian-angel",
+            "The fourth seal is hidden in a kingdom that once stood closest to the heavens. Its people became afraid when the Hollow King promised eternal life.",
+            "The sentinel lowers its weapon. For the first time in centuries, the temple doors open. The final seal belongs to the one who began this darkness.",
+            "Only the worthy may approach the sacred gate.",
+            "A celestial warrior who abandoned heaven to protect humanity.",
+            "Ruin Guardians still kneel before a throne that no longer answers."),
+        new("phoenix-sovereign", "V", "The Mythic Ember", "The Final Flame",
+            "Mythic Ember", "🔥", 45, "phoenix-sovereign", "Phoenix Sovereign",
+            "ancient-phoenix",
+            "At the edge of the known world stands the Mythic Ember, where time itself has stopped.",
+            "The phoenix spreads its wings, illuminating the heavens. It offers you the final fragment of the ancient map.",
+            "I have watched a thousand heroes rise. You are different.",
+            "A creature that remembers every age of the world.",
+            "The Ember is guarded by beings forged from the first fire and the last memory."),
+        new("hollow-throne", "VI", "The Hollow Throne", "The Final Covenant",
+            "The Hollow Throne", "👑", 50, null, "The Hollow King",
+            "",
+            "The five guardians were never the true enemy. They protected the path to the Hollow Throne.",
+            "The final chapter will be revealed when the Hollow King becomes a playable encounter.",
+            "The Hollow King awaits beyond the Seven Seals.",
+            "The first protector of the Seven Seals.",
+            "The Hollow King remains locked until the final campaign is implemented.")
+    ];
+
     public static MaterialEntry? FindMaterial(string id) =>
         Materials.FirstOrDefault(material => material.Id == id);
 
@@ -102,6 +154,9 @@ public static class ProgressionCatalog
 
     public static WeaponSetDefinition? FindWeaponSet(string id) =>
         WeaponSets.FirstOrDefault(set => set.Id == id);
+
+    public static StoryChapterDefinition? FindStoryChapter(string id) =>
+        StoryChapters.FirstOrDefault(chapter => chapter.Id == id);
 
     public static DungeonDefinition? FindDungeonByEnemyId(Guid enemyId) =>
         Dungeons.FirstOrDefault(dungeon => GetBossId(dungeon.Id) == enemyId);

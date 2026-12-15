@@ -90,6 +90,42 @@ public sealed class ProgressionTests
         Assert.Equal(0.03f, set.ActiveCritChanceBonus);
     }
 
+    [Fact]
+    public void StoryProgress_UnlocksFirstChapterWithoutRevealingFutureChapters()
+    {
+        var player = CreatePlayer();
+        var chapters = player.GetStoryChapters();
+
+        Assert.True(chapters.Single(chapter => chapter.Id == "forest-guardian").Unlocked);
+        Assert.All(chapters.Where(chapter => chapter.Id != "forest-guardian"),
+            chapter => Assert.False(chapter.Unlocked));
+    }
+
+    [Fact]
+    public void StoryProgress_UnlocksNextChapterOnlyAfterPreviousBossVictory()
+    {
+        var player = CreatePlayer();
+        player.Level = 8;
+
+        Assert.False(player.GetStoryChapters()
+            .Single(chapter => chapter.Id == "shadow-tyrant").Unlocked);
+
+        player.CompleteStoryChapter("forest-guardian");
+
+        Assert.True(player.GetStoryChapters()
+            .Single(chapter => chapter.Id == "shadow-tyrant").Unlocked);
+    }
+
+    [Fact]
+    public void StoryProgress_KeepsHollowThroneLocked()
+    {
+        var player = CreatePlayer();
+        player.Level = 50;
+
+        Assert.False(player.GetStoryChapters()
+            .Single(chapter => chapter.Id == "hollow-throne").Unlocked);
+    }
+
     private static Player CreatePlayer() =>
         Player.Create(
             Guid.NewGuid(),

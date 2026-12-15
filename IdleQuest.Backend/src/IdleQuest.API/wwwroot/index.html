@@ -7,6 +7,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script src="/story-data.js"></script>
+    <script src="/story-system.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
         :root { --primary: 234 179 8; }
@@ -22,9 +24,42 @@
         .header-glow { text-shadow: 0 0 10px rgb(234 179 8), 0 0 20px rgb(234 179 8); }
         .spin { animation: spin 1s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg); } }
+        .story-serif { font-family: Georgia, 'Times New Roman', serif; }
+        .story-page {
+            position: relative;
+            background: linear-gradient(145deg, #f3dfae 0%, #d9b66f 100%);
+            color: #2b1c10;
+            box-shadow: inset 0 0 70px rgba(74, 45, 18, 0.25), 0 24px 70px rgba(0,0,0,.55);
+        }
+        .story-page::before {
+            content: "";
+            position: absolute;
+            inset: 12px;
+            border: 1px solid rgba(91, 52, 20, .45);
+            pointer-events: none;
+        }
+        .story-dialogue {
+            background:
+                linear-gradient(180deg, rgba(8, 10, 24, .15), rgba(8, 10, 24, .92)),
+                radial-gradient(circle at 50% 20%, #4b3217 0%, #17132b 45%, #080914 100%);
+        }
+        .story-typewriter::after {
+            content: "";
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            margin-left: 3px;
+            background: currentColor;
+            animation: blink 0.8s steps(2) infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) {
+            .story-typewriter::after { animation: none; }
+            .story-page, .story-dialogue { transition: none !important; }
+        }
         html, body { min-width: 320px; overflow-x: hidden; }
         #game-screen { width: 100%; }
-        @media (max-width: 1279px) {
+        @media (max-width: 1535px) {
             #game-screen { max-width: none; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
             #screen-3 { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
             .mobile-bottom-nav {
@@ -110,7 +145,7 @@
             </div>
         </div>
 
-        <div class="hidden xl:flex items-center gap-x-8 text-sm">
+        <div class="hidden 2xl:flex items-center gap-x-8 text-sm">
             <div onclick="switchTab(0)" id="tab-0" class="tab-button flex items-center gap-x-2 px-5 py-2 hover:bg-amber-900 rounded cursor-pointer border border-transparent active">
                 <i class="fa-solid fa-house"></i><span>DASHBOARD</span>
             </div>
@@ -125,6 +160,9 @@
             </div>
             <div onclick="switchTab(4)" id="tab-4" class="tab-button flex items-center gap-x-2 px-5 py-2 hover:bg-amber-900 rounded cursor-pointer border border-transparent">
                 <i class="fa-solid fa-hammer"></i><span>PROGRESSION</span>
+            </div>
+            <div onclick="switchTab(5)" id="tab-5" class="tab-button flex items-center gap-x-2 px-5 py-2 hover:bg-amber-900 rounded cursor-pointer border border-transparent">
+                <i class="fa-solid fa-book-open"></i><span>STORY</span>
             </div>
         </div>
 
@@ -352,6 +390,18 @@
                     <div class="text-xs text-zinc-500">Loading progression...</div>
                 </div>
             </div>
+
+            <!-- STORY JOURNAL -->
+            <div id="screen-5" class="hidden">
+                <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold">STORY JOURNAL</h2>
+                        <p class="text-[10px] text-zinc-400 mt-2">The Pilgrimage of the Seven Seals</p>
+                    </div>
+                    <button onclick="StorySystem.openJournal()" class="text-[10px] bg-amber-900 hover:bg-amber-700 px-4 py-2 rounded-lg">OPEN JOURNAL</button>
+                </div>
+                <div id="story-journal-preview" class="grid md:grid-cols-2 gap-4"></div>
+            </div>
         </div>
 
         <!-- RIGHT RAIL -->
@@ -374,7 +424,7 @@
 </div>
 
 <!-- MOBILE / TABLET NAVIGATION -->
-<nav id="mobile-nav" class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 xl:hidden bg-black border-t-2 border-amber-400 grid grid-cols-5 h-[68px] hidden">
+<nav id="mobile-nav" class="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 2xl:hidden bg-black border-t-2 border-amber-400 grid grid-cols-6 h-[68px] hidden">
     <button onclick="switchTab(0)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-amber-300" data-tab="0">
         <i class="fa-solid fa-house text-base"></i><span>DASHBOARD</span>
     </button>
@@ -390,6 +440,9 @@
     <button onclick="switchTab(4)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-zinc-400" data-tab="4">
         <i class="fa-solid fa-hammer text-base"></i><span>PROGRESS</span>
     </button>
+    <button onclick="switchTab(5)" class="mobile-tab flex flex-col items-center justify-center gap-1 text-[9px] text-zinc-400" data-tab="5">
+        <i class="fa-solid fa-book-open text-base"></i><span>STORY</span>
+    </button>
 </nav>
 
 <!-- TOAST -->
@@ -397,6 +450,11 @@
      class="hidden fixed bottom-6 right-6 bg-zinc-800 border border-emerald-400 text-emerald-300 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-x-3 z-50">
     <i class="fa-solid fa-circle-check"></i>
     <span id="toast-text" class="font-medium text-xs"></span>
+</div>
+
+<!-- STORY SYSTEM -->
+<div id="story-modal" class="hidden fixed inset-0 z-[60] bg-black/95 overflow-y-auto">
+    <div id="story-modal-content" class="min-h-screen"></div>
 </div>
 
 <!-- GAME OVER MODAL -->
@@ -545,6 +603,7 @@ async function enterGame() {
     await loadPlayer();
     await loadZones();
     await loadProgression();
+    await StorySystem.loadState();
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('game-screen').classList.remove('hidden');
     document.getElementById('mobile-nav').classList.remove('hidden');
@@ -553,6 +612,7 @@ async function enterGame() {
     connectSignalR();
     setInterval(loadPlayer, 30000);
     checkOfflineBadge();
+    await StorySystem.showOpening();
 }
 
 // ─── PLAYER ────────────────────────────────────────────────────────────────
@@ -781,10 +841,17 @@ async function startCombat() {
 }
 
 async function startDungeon(dungeonId) {
+    const proceed = await StorySystem.showBossDialogue(dungeonId);
+    if (!proceed) return;
     try {
         const state = await apiFetch(`/combat/dungeon/${dungeonId}`, 'POST');
         if (!state) return;
-        activeCombat = { sessionId: state.sessionId, enemyMaxHp: state.enemyMaxHp, isBoss: true };
+        activeCombat = {
+            sessionId: state.sessionId,
+            enemyMaxHp: state.enemyMaxHp,
+            isBoss: true,
+            chapterId: dungeonId
+        };
         document.getElementById('enemy-name').textContent = state.enemyName;
         document.getElementById('enemy-level').textContent = `BOSS LVL ${state.enemyLevel}`;
         document.getElementById('enemy-emoji').textContent = state.enemyEmoji || '👹';
@@ -819,10 +886,12 @@ async function manualAttack() {
 
             const wasAuto = autoMode;   // capture before stopAutoCombat clears it
             const wasBoss = activeCombat?.isBoss;
+            const chapterId = activeCombat?.chapterId;
             stopAutoCombat();
             activeCombat = null;
             await loadPlayer();
             if (wasBoss) await loadProgression();
+            if (chapterId) await StorySystem.showChapterEnding(chapterId);
 
             if (wasAuto) {
                 // Idle loop: show dashboard briefly then auto-start next fight
@@ -1579,7 +1648,7 @@ function switchTab(n) {
 }
 
 function showScreen(n) {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
         const s = document.getElementById('screen-' + i);
         if (s) s.classList.toggle('hidden', i !== n);
     }
@@ -1587,6 +1656,7 @@ function showScreen(n) {
     // Now we call loadInventory() to fetch from /inventory endpoint.
     if (n === 3) loadInventory();
     if (n === 4) loadProgression();
+    if (n === 5) StorySystem.loadState();
     if (n === 1) loadZones();
 }
 

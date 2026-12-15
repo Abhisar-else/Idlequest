@@ -135,6 +135,9 @@ Base URL example: `http://localhost:5098/api` (adjust to your run output).
 | POST | `/progression/companions/active` | Bearer; body `{ "companionId": "...", "active": true }` |
 | POST | `/progression/enchant` | Bearer; body `{ "itemId": "...", "enchantmentId": "holy" }` |
 | POST | `/combat/dungeon/{dungeonId}` | Bearer |
+| GET | `/story` | Bearer |
+| POST | `/story/intro-seen` | Bearer |
+| POST | `/story/chapters/{chapterId}/open` | Bearer |
 
 ### Tests
 

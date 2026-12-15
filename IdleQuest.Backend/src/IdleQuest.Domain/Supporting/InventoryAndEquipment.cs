@@ -116,3 +116,39 @@ public sealed record CollectionSetState(
     int ActiveDefenseBonus,
     float ActiveCritChanceBonus,
     IReadOnlyList<string> MissingItems);
+
+public sealed record StoryChapterDefinition(
+    string Id,
+    string Number,
+    string Title,
+    string Subtitle,
+    string Location,
+    string Emoji,
+    int RequiredLevel,
+    string? DungeonId,
+    string BossName,
+    string CompanionId,
+    string Introduction,
+    string Ending,
+    string BossIntro,
+    string CompanionBackstory,
+    string EnemyLore);
+
+public sealed record StoryChapterState(
+    string Id,
+    string Number,
+    string Title,
+    string Subtitle,
+    string Location,
+    string Emoji,
+    int RequiredLevel,
+    string BossName,
+    string CompanionId,
+    bool Unlocked,
+    bool Opened,
+    bool Completed,
+    string Introduction,
+    string Ending,
+    string BossIntro,
+    string CompanionBackstory,
+    string EnemyLore);

@@ -99,6 +99,13 @@
         startDungeon: function (dungeonId) {
             return requestWithToken(API_BASE_URL + '/combat/dungeon/' + dungeonId, 'POST');
         },
+        getStory: function () { return requestWithToken(API_BASE_URL + '/story'); },
+        markStoryIntroSeen: function () {
+            return requestWithToken(API_BASE_URL + '/story/intro-seen', 'POST');
+        },
+        openStoryChapter: function (chapterId) {
+            return requestWithToken(API_BASE_URL + '/story/chapters/' + chapterId + '/open', 'POST');
+        },
         questsAvailable: function () { return requestWithToken(API_BASE_URL + '/quests/available'); }
     };
 })(typeof window !== 'undefined' ? window : globalThis);

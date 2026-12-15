@@ -358,6 +358,75 @@ public class Player
     public int BossVictoryCount(string dungeonId) =>
         Skills.FirstOrDefault(entry => entry.Id == $"boss:{dungeonId}")?.Rank ?? 0;
 
+    public IReadOnlyList<StoryChapterState> GetStoryChapters()
+    {
+        var opened = Skills
+            .Where(entry => entry.Id.StartsWith("story-opened:", StringComparison.Ordinal))
+            .Select(entry => entry.Id["story-opened:".Length..])
+            .ToHashSet(StringComparer.Ordinal);
+        var completed = Skills
+            .Where(entry => entry.Id.StartsWith("story-complete:", StringComparison.Ordinal))
+            .Select(entry => entry.Id["story-complete:".Length..])
+            .ToHashSet(StringComparer.Ordinal);
+
+        return ProgressionCatalog.StoryChapters.Select((chapter, index) =>
+        {
+            var previousCompleted = index == 0 ||
+                completed.Contains(ProgressionCatalog.StoryChapters[index - 1].Id);
+            var unlocked = chapter.DungeonId is not null &&
+                Level >= chapter.RequiredLevel &&
+                previousCompleted;
+            return new StoryChapterState(
+                chapter.Id,
+                chapter.Number,
+                chapter.Title,
+                chapter.Subtitle,
+                chapter.Location,
+                chapter.Emoji,
+                chapter.RequiredLevel,
+                chapter.BossName,
+                chapter.CompanionId,
+                unlocked,
+                opened.Contains(chapter.Id),
+                completed.Contains(chapter.Id),
+                chapter.Introduction,
+                chapter.Ending,
+                chapter.BossIntro,
+                chapter.CompanionBackstory,
+                chapter.EnemyLore);
+        }).ToList();
+    }
+
+    public bool IsStoryIntroSeen() =>
+        Skills.Any(entry => entry.Id == "story-intro-seen");
+
+    public void MarkStoryIntroSeen()
+    {
+        if (!IsStoryIntroSeen())
+            Skills.Add(new SkillEntry { Id = "story-intro-seen", Rank = 1 });
+    }
+
+    public void OpenStoryChapter(string chapterId)
+    {
+        var chapter = ProgressionCatalog.FindStoryChapter(chapterId)
+                      ?? throw new DomainException("Unknown story chapter.");
+        if (!GetStoryChapters().Any(entry => entry.Id == chapterId && entry.Unlocked))
+            throw new DomainException("This story chapter is still locked.");
+        var key = $"story-opened:{chapterId}";
+        if (!Skills.Any(entry => entry.Id == key))
+            Skills.Add(new SkillEntry { Id = key, Rank = 1 });
+    }
+
+    public void CompleteStoryChapter(string chapterId)
+    {
+        var chapter = ProgressionCatalog.FindStoryChapter(chapterId)
+                      ?? throw new DomainException("Unknown story chapter.");
+        if (chapter.DungeonId is null) return;
+        var key = $"story-complete:{chapterId}";
+        if (!Skills.Any(entry => entry.Id == key))
+            Skills.Add(new SkillEntry { Id = key, Rank = 1 });
+    }
+
     public void RecordBossVictory(DungeonDefinition dungeon)
     {
         var entry = Skills.FirstOrDefault(item => item.Id == $"boss:{dungeon.Id}");
@@ -367,6 +436,7 @@ public class Player
             entry.Rank++;
         UnlockCompanion(dungeon.CompanionId);
         AddMaterial(dungeon.MaterialId, dungeon.MaterialQuantity);
+        CompleteStoryChapter(dungeon.Id);
     }
 
     public bool TryPhoenixRevive()
