@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: idlequest
+    runtime: docker
+    rootDir: IdleQuest.Backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Jwt__SecretKey
+        generateValue: true

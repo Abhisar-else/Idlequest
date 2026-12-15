@@ -359,7 +359,7 @@
 
 <script>
 // ─── CONFIG ────────────────────────────────────────────────────────────────
-const API = 'http://localhost:5098/api';  // change port if yours differs
+const API = `${window.location.origin}/api`;
 const AUTO_MS = 2000;  // auto-combat attack interval
 
 let token             = localStorage.getItem('iq_token') || '';
@@ -1034,7 +1034,7 @@ async function prestigeReset() {
 async function connectSignalR() {
     if (!token) return;
     hubConnection = new signalR.HubConnectionBuilder()
-        .withUrl('http://localhost:5098/hubs/game', { accessTokenFactory: () => token })
+        .withUrl(`${window.location.origin}/hubs/game`, { accessTokenFactory: () => token })
         .withAutomaticReconnect()
         .configureLogging(signalR.LogLevel.Warning)
         .build();
