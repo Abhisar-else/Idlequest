@@ -70,23 +70,70 @@
             to { transform: scaleX(1); }
         }
         .combat-stage {
+            position: relative;
+            isolation: isolate;
             background:
                 linear-gradient(180deg, rgba(17, 24, 39, .12), rgba(9, 9, 20, .82)),
                 radial-gradient(circle at 50% 20%, #4a3218 0%, #19162b 45%, #080914 100%);
             min-height: 250px;
             overflow: hidden;
+            contain: layout paint;
         }
-        .combat-fighter { transition: transform .18s ease, filter .18s ease; }
-        .combat-boss { filter: drop-shadow(0 0 14px rgba(245, 158, 11, .55)); }
-        .combat-boss .combat-fighter { transform-origin: bottom center; }
-        .combat-hero-strike { animation: heroStrike .55s ease-in-out; }
-        .combat-companion-strike { animation: companionStrike .65s ease-in-out .08s; }
-        .combat-enemy-hit { animation: enemyHit .55s ease-in-out .12s; }
-        .combat-enemy-attack { animation: enemyAttack .55s ease-in-out; }
-        .combat-enemy-death { animation: enemyDeath .85s ease-in forwards; }
-        .combat-critical { animation: criticalFlash .7s ease-out; }
-        .combat-magic-effect { animation: magicPulse .8s ease-out; }
-        .combat-float { animation: combatFloat 2.4s ease-in-out infinite; }
+        .combat-stage-grid { position: relative; z-index: 1; min-height: 218px; }
+        .combat-actor {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-origin: center bottom;
+        }
+        .combat-fighter {
+            display: inline-block;
+            transform-origin: center bottom;
+            transition: filter .16s ease;
+        }
+        .combat-float { animation: combatIdle 3.1s ease-in-out infinite; will-change: transform; }
+        .combat-hero-strike { animation: heroStrike .48s cubic-bezier(.2,.8,.25,1); }
+        .combat-companion-strike { animation: companionStrike .56s cubic-bezier(.2,.8,.25,1); }
+        .combat-enemy-hit { animation: enemyHit .42s ease-out; }
+        .combat-enemy-attack { animation: enemyAttack .5s cubic-bezier(.2,.8,.25,1); }
+        .combat-player-hit .combat-fighter { filter: brightness(1.8) sepia(.55) saturate(2); }
+        .combat-enemy-hit .combat-fighter { filter: brightness(2) sepia(.45) saturate(1.5); }
+        .combat-enemy-death .combat-fighter { animation: enemyDeath .9s ease-in forwards; }
+        .combat-critical .combat-fighter { filter: brightness(1.55) drop-shadow(0 0 12px #fde68a); }
+        .combat-magic-effect::before {
+            content: "";
+            position: absolute;
+            inset: 16%;
+            border: 2px solid rgba(125, 211, 252, .92);
+            border-radius: 50%;
+            box-shadow: 0 0 16px rgba(56, 189, 248, .8), inset 0 0 12px rgba(56, 189, 248, .6);
+            pointer-events: none;
+            animation: magicRing .72s ease-out forwards;
+        }
+        .combat-stage.combat-boss {
+            border-color: rgba(245, 158, 11, .8);
+            box-shadow: inset 0 0 34px rgba(220, 38, 38, .22), 0 0 24px rgba(245, 158, 11, .18);
+        }
+        .combat-stage.combat-boss::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            background: radial-gradient(ellipse at 78% 42%, rgba(245, 158, 11, .22), transparent 46%);
+            pointer-events: none;
+            animation: bossAura 2.8s ease-in-out infinite;
+        }
+        .combat-stage.combat-boss #combat-enemy .combat-float {
+            animation-name: bossIdle;
+            animation-duration: 3.2s;
+        }
+        .combat-boss .combat-enemy-hit { animation-duration: .58s; }
+        .combat-boss .combat-enemy-attack { animation-name: bossEnemyAttack; animation-duration: .68s; }
+        .combat-boss .combat-enemy-death .combat-fighter {
+            animation-name: bossDeath;
+            animation-duration: 1.18s;
+        }
         .damage-number {
             position: absolute;
             z-index: 20;
@@ -98,6 +145,10 @@
             animation: damageRise .85s ease-out forwards;
         }
         .damage-number.critical { color: #fde68a; font-size: 24px; }
+        .damage-number.incoming {
+            color: #fca5a5;
+            text-shadow: 0 2px 4px #000, 0 0 12px #ef4444;
+        }
         .impact-particle {
             position: absolute;
             z-index: 19;
@@ -110,37 +161,53 @@
             animation: particleBurst .65s ease-out forwards;
         }
         @keyframes heroStrike {
-            0%, 100% { transform: translateX(0) rotate(0); }
-            45% { transform: translateX(78px) rotate(-8deg) scale(1.12); }
+            0%, 100% { transform: translateX(0) rotate(0) scale(1); }
+            45% { transform: translateX(48px) rotate(-6deg) scale(1.08); }
         }
         @keyframes companionStrike {
             0%, 100% { transform: translateX(0) translateY(0); }
-            45% { transform: translateX(58px) translateY(-18px) scale(1.16); }
+            45% { transform: translateX(40px) translateY(-12px) scale(1.12); }
         }
         @keyframes enemyHit {
-            0%, 100% { transform: translateX(0); filter: none; }
-            35% { transform: translateX(16px) scale(.92); filter: brightness(2) sepia(.4); }
+            0%, 100% { transform: translateX(0) rotate(0); }
+            25%, 65% { transform: translateX(9px) rotate(2deg); }
+            45% { transform: translateX(-7px) rotate(-2deg); }
         }
         @keyframes enemyAttack {
-            0%, 100% { transform: translateX(0); }
-            45% { transform: translateX(-68px) scale(1.12); }
+            0%, 100% { transform: translateX(0) scale(1); }
+            45% { transform: translateX(-40px) scale(1.08); }
         }
-        @keyframes combatFloat {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-8px); }
+        @keyframes bossEnemyAttack {
+            0%, 100% { transform: translateX(0) scale(1); }
+            42% { transform: translateX(-54px) rotate(-3deg) scale(1.15); }
+        }
+        @keyframes combatIdle {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-6px) scale(1.035); }
+        }
+        @keyframes bossIdle {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-12px) scale(1.075); }
+        }
+        @keyframes bossAura {
+            0%, 100% { opacity: .45; }
+            50% { opacity: 1; }
         }
         @keyframes enemyDeath {
             0% { transform: scale(1); opacity: 1; filter: none; }
-            45% { transform: scale(1.18) rotate(-7deg); opacity: 1; filter: brightness(2); }
-            100% { transform: translateY(28px) scale(.35); opacity: 0; filter: grayscale(1); }
+            40% { transform: scale(1.16) rotate(-7deg); opacity: 1; filter: brightness(2); }
+            100% { transform: translateY(24px) scale(.4); opacity: 0; filter: grayscale(1); }
         }
-        @keyframes criticalFlash {
-            0%, 100% { filter: none; }
-            35% { filter: brightness(2.5) drop-shadow(0 0 18px #fde68a); }
+        @keyframes bossDeath {
+            0% { transform: scale(1); opacity: 1; filter: none; }
+            35% { transform: scale(1.28) rotate(8deg); opacity: 1; filter: brightness(2.3); }
+            62% { transform: scale(1.08) rotate(-10deg); opacity: .95; }
+            100% { transform: translateY(38px) scale(.2) rotate(16deg); opacity: 0; filter: grayscale(1); }
         }
-        @keyframes magicPulse {
-            0%, 100% { filter: none; transform: scale(1); }
-            45% { filter: hue-rotate(70deg) brightness(1.8); transform: scale(1.18); }
+        @keyframes magicRing {
+            0% { opacity: 0; transform: scale(.55) rotate(-18deg); }
+            25% { opacity: 1; }
+            100% { opacity: 0; transform: scale(1.8) rotate(42deg); }
         }
         @keyframes damageRise {
             0% { transform: translate(-50%, 0) scale(.7); opacity: 0; }
@@ -155,10 +222,16 @@
             .story-typewriter::after { animation: none; }
             .story-page, .story-dialogue, .story-transition,
             .story-artwork, .story-progress-fill { animation: none !important; transition: none !important; }
+            .combat-stage.combat-boss::before,
             .combat-hero-strike, .combat-companion-strike,
             .combat-enemy-hit, .combat-enemy-attack,
-            .combat-enemy-death, .combat-critical, .combat-magic-effect,
-            .combat-float, .damage-number, .impact-particle { animation: none !important; }
+            .combat-enemy-death .combat-fighter,
+            .combat-magic-effect::before, .combat-float,
+            .damage-number, .impact-particle { animation: none !important; }
+            .combat-enemy-death .combat-fighter { opacity: .45; }
+            .combat-magic-effect::before { display: none; }
+            .impact-particle { display: none; }
+            .combat-fighter { transition: none; }
         }
         html, body { min-width: 320px; overflow-x: hidden; }
         #game-screen { width: 100%; }
@@ -415,17 +488,23 @@
                             <div id="combat-stage-status" class="text-[9px] text-zinc-400">Awaiting your next encounter</div>
                         </div>
                         <div id="combat-stage" class="combat-stage rounded-2xl border border-zinc-700 p-4">
-                            <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-3 h-full">
+                            <div class="combat-stage-grid grid grid-cols-[1fr_auto_1fr] items-end gap-3 h-full">
                                 <div class="flex flex-col items-center justify-end">
-                                    <div id="combat-hero" class="combat-fighter combat-float text-5xl sm:text-7xl">🛡️</div>
+                                    <div id="combat-hero" class="combat-actor combat-hero-actor">
+                                        <span class="combat-fighter combat-float text-5xl sm:text-7xl">🛡️</span>
+                                    </div>
                                     <div id="combat-hero-name" class="text-[9px] text-amber-300 mt-2">HERO</div>
                                 </div>
                                 <div class="flex flex-col items-center justify-end pb-8">
-                                    <div id="combat-companion" class="combat-fighter combat-float text-3xl sm:text-5xl">🐺</div>
+                                    <div id="combat-companion" class="combat-actor combat-companion-actor">
+                                        <span class="combat-fighter text-3xl sm:text-5xl">🐺</span>
+                                    </div>
                                     <div id="combat-companion-name" class="text-[8px] text-emerald-300 mt-2">FOREST WOLF</div>
                                 </div>
                                 <div class="flex flex-col items-center justify-end">
-                                    <div id="combat-enemy" class="combat-fighter combat-float text-5xl sm:text-7xl">👹</div>
+                                    <div id="combat-enemy" class="combat-actor combat-enemy-actor">
+                                        <span class="combat-fighter combat-float text-5xl sm:text-7xl">👹</span>
+                                    </div>
                                     <div id="combat-enemy-name" class="text-[9px] text-red-300 mt-2">NO ENEMY</div>
                                     <div class="w-full max-w-[150px] stat-bar mt-2"><div id="combat-enemy-hp" class="stat-fill bg-red-500" style="width:100%"></div></div>
                                 </div>
@@ -622,6 +701,8 @@ let fusionPreview     = null;
 let activeQuestsLocal = [];
 let autoCombatTimer   = null;   // setInterval handle — null = manual mode
 let autoMode          = false;
+let attackInFlight     = false;
+const combatAnimationTimers = new WeakMap();
 
 // ─── AUTH HELPERS ──────────────────────────────────────────────────────────
 function authHeader() {
@@ -810,15 +891,23 @@ function updateUI() {
 
 }
 
+function setCombatStageGlyph(actorId, glyph) {
+    const actor = document.getElementById(actorId);
+    const sprite = actor?.querySelector('.combat-fighter');
+    if (sprite) sprite.textContent = glyph;
+}
+
 function renderCombatStage() {
     if (!player) return;
     const classEmojis = { Warrior: '🛡️', Mage: '🔥', Rogue: '🗡️' };
-    document.getElementById('combat-hero').textContent = classEmojis[player.class] || '🛡️';
+    setCombatStageGlyph('combat-hero', classEmojis[player.class] || '🛡️');
     document.getElementById('combat-hero-name').textContent =
         (player.heroName || player.username || 'HERO').toUpperCase();
 
     const companion = progressionData?.companions?.find(item => item.active);
-    document.getElementById('combat-companion').textContent = companion?.emoji || '✦';
+    setCombatStageGlyph('combat-companion', companion?.emoji || '✦');
+    const companionActor = document.getElementById('combat-companion');
+    companionActor?.querySelector('.combat-fighter')?.classList.toggle('combat-float', Boolean(companion));
     document.getElementById('combat-companion-name').textContent =
         companion ? companion.name.toUpperCase() : 'NO COMPANION';
 }
@@ -962,10 +1051,13 @@ async function startCombat() {
         const state = await apiFetch(`/combat/start/${currentZoneId}`, 'POST');
         if (!state) return;
 
+        resetCombatStageAnimations();
         activeCombat = {
             sessionId: state.sessionId,
             enemyMaxHp: state.enemyMaxHp,
-            enemyHp: state.enemyHp
+            enemyHp: state.enemyHp,
+            playerHp: state.playerHp,
+            isBoss: false
         };
         document.getElementById('enemy-name').textContent   = state.enemyName;
         document.getElementById('enemy-level').textContent  = `LVL ${state.enemyLevel}`;
@@ -994,10 +1086,12 @@ async function startDungeon(dungeonId) {
     try {
         const state = await apiFetch(`/combat/dungeon/${dungeonId}`, 'POST');
         if (!state) return;
+        resetCombatStageAnimations();
         activeCombat = {
             sessionId: state.sessionId,
             enemyMaxHp: state.enemyMaxHp,
             enemyHp: state.enemyHp,
+            playerHp: state.playerHp,
             isBoss: true,
             chapterId: dungeonId
         };
@@ -1013,16 +1107,23 @@ async function startDungeon(dungeonId) {
 }
 
 async function manualAttack() {
-    if (!activeCombat) return;
+    if (!activeCombat || attackInFlight) return;
     const btn = document.getElementById('attack-btn');
-    btn.disabled = true;
-    const previousEnemyHp = activeCombat.enemyHp ?? activeCombat.enemyMaxHp;
+    const combat = activeCombat;
+    const sessionId = combat.sessionId;
+    attackInFlight = true;
+    if (btn) btn.disabled = true;
+    const previousEnemyHp = combat.enemyHp ?? combat.enemyMaxHp;
     try {
-        const state = await apiFetch(`/combat/${activeCombat.sessionId}/attack`, 'POST');
-        if (!state) return;
-        activeCombat.enemyHp = state.enemyHp;
+        const state = await apiFetch(`/combat/${sessionId}/attack`, 'POST');
+        if (!state || activeCombat?.sessionId !== sessionId) return;
+        const previousPlayerHp = combat.playerHp ?? state.playerHp;
+        const enemyDamage = Math.max(0, previousEnemyHp - state.enemyHp);
+        const playerDamage = Math.max(0, previousPlayerHp - state.playerHp);
+        combat.enemyHp = state.enemyHp;
+        combat.playerHp = state.playerHp;
         updateCombatUI(state);
-        animateCombatAttack(Math.max(0, previousEnemyHp - state.enemyHp), state);
+        animateCombatAttack(enemyDamage, playerDamage, state);
 
         // CombatResult: Ongoing=0, Victory=1, Defeat=2, Fled=3
         if (state.result === 1 || state.result === 'Victory') {
@@ -1056,7 +1157,7 @@ async function manualAttack() {
                     }
                 }, 2000);
             } else {
-                setTimeout(() => showScreen(0), 1200);
+                setTimeout(() => showScreen(0), wasBoss ? 1900 : 1500);
             }
 
         } else if (state.result === 2 || state.result === 'Defeat') {
@@ -1070,7 +1171,8 @@ async function manualAttack() {
     } catch(e) {
         showToast(e.message, 'red');
     } finally {
-        btn.disabled = false;
+        attackInFlight = false;
+        if (btn) btn.disabled = false;
     }
 }
 
@@ -1100,106 +1202,159 @@ function updateCombatUI(state) {
     }
 }
 
+const combatTemporaryClasses = [
+    'combat-hero-strike', 'combat-companion-strike', 'combat-enemy-hit',
+    'combat-enemy-attack', 'combat-player-hit', 'combat-enemy-death',
+    'combat-critical', 'combat-magic-effect'
+];
+
+function clearCombatActorAnimations(actor) {
+    if (!actor) return;
+    const timers = combatAnimationTimers.get(actor);
+    if (timers) {
+        timers.forEach(timer => window.clearTimeout(timer));
+        timers.clear();
+    }
+    actor.classList.remove(...combatTemporaryClasses);
+}
+
+function resetCombatStageAnimations() {
+    ['combat-hero', 'combat-companion', 'combat-enemy'].forEach(id => {
+        clearCombatActorAnimations(document.getElementById(id));
+    });
+    const stage = document.getElementById('combat-stage');
+    if (!stage) return;
+    stage.classList.remove('combat-boss');
+    stage.querySelectorAll('.damage-number, .impact-particle').forEach(effect => effect.remove());
+}
+
+function playCombatAnimation(actor, animationClass, duration, delay = 0) {
+    if (!actor) return;
+    let timers = combatAnimationTimers.get(actor);
+    if (!timers) {
+        timers = new Map();
+        combatAnimationTimers.set(actor, timers);
+    }
+    const previousTimer = timers.get(animationClass);
+    if (previousTimer) window.clearTimeout(previousTimer);
+    actor.classList.remove(animationClass);
+
+    const startAnimation = () => {
+        if (!actor.isConnected) return;
+        void actor.offsetWidth;
+        actor.classList.add(animationClass);
+        const timer = window.setTimeout(() => {
+            actor.classList.remove(animationClass);
+            if (timers.get(animationClass) === timer) timers.delete(animationClass);
+        }, duration);
+        timers.set(animationClass, timer);
+    };
+
+    if (delay > 0) {
+        const timer = window.setTimeout(() => {
+            if (timers.get(animationClass) !== timer) return;
+            timers.delete(animationClass);
+            startAnimation();
+        }, delay);
+        timers.set(animationClass, timer);
+    } else {
+        startAnimation();
+    }
+}
+
 function updateCombatStageEnemy(state) {
     const enemy = document.getElementById('combat-enemy');
     const name = document.getElementById('combat-enemy-name');
     const hp = document.getElementById('combat-enemy-hp');
     const stage = document.getElementById('combat-stage');
     if (!enemy || !name || !hp) return;
-    enemy.textContent = state.enemyEmoji || '👹';
+    setCombatStageGlyph('combat-enemy', state.enemyEmoji || '👹');
     name.textContent = (state.enemyName || 'NO ENEMY').toUpperCase();
-    enemy.classList.remove('combat-enemy-death');
-    stage.classList.toggle('combat-boss', Boolean(activeCombat?.isBoss));
+    stage?.classList.toggle('combat-boss', Boolean(activeCombat?.isBoss));
     const percent = state.enemyMaxHp > 0
         ? Math.max(0, Math.floor(state.enemyHp / state.enemyMaxHp * 100))
         : 0;
     hp.style.width = percent + '%';
 }
 
-function animateCombatAttack(damage, state) {
+function animateCombatAttack(damage, playerDamage, state) {
     const hero = document.getElementById('combat-hero');
     const companion = document.getElementById('combat-companion');
+    const companionSprite = companion?.querySelector('.combat-fighter');
     const enemy = document.getElementById('combat-enemy');
     const status = document.getElementById('combat-stage-status');
-    const stage = document.getElementById('combat-stage');
     const recentLog = state.recentLog || [];
-    const critical = recentLog.some(line => line.startsWith('Critical hit'));
-    const magic = recentLog.some(line =>
-        line.includes('dealt') || line.includes('slowed') || line.includes('chain'));
+    const attackLogIndex = recentLog.findIndex(line => /^(Critical hit for|You hit for)\b/i.test(line));
+    const currentTurnLog = attackLogIndex < 0 ? [] : recentLog.slice(0, attackLogIndex + 1);
+    const critical = attackLogIndex >= 0 && /^Critical hit for\b/i.test(recentLog[attackLogIndex]);
+    const magic = currentTurnLog.some(line => /\b(dealt|slowed|chain)\b/i.test(line));
+    const victory = state.result === 1 || state.result === 'Victory';
+    const enemyHitDuration = activeCombat?.isBoss ? 650 : 500;
 
-    const animations = [
-        [hero, 'combat-hero-strike'],
-        [companion, 'combat-companion-strike'],
-        [enemy, 'combat-enemy-hit']
-    ];
-    animations.forEach(([element, animation]) => {
-        element.classList.remove(animation);
-        void element.offsetWidth;
-        element.classList.add(animation);
-        setTimeout(() => element.classList.remove(animation), 700);
-    });
+    playCombatAnimation(hero, 'combat-hero-strike', 560);
+    if (companionSprite?.classList.contains('combat-float')) {
+        playCombatAnimation(companion, 'combat-companion-strike', 640);
+    }
+    if (damage > 0) playCombatAnimation(enemy, 'combat-enemy-hit', enemyHitDuration);
+    if (playerDamage > 0) playCombatAnimation(hero, 'combat-player-hit', 520);
+    if (critical) playCombatAnimation(enemy, 'combat-critical', 720);
+    if (magic) playCombatAnimation(enemy, 'combat-magic-effect', 760);
+
     if (status) status.textContent = damage > 0
         ? `${damage} damage • ${state.enemyHp}/${state.enemyMaxHp} HP`
         : 'The battle continues';
 
-    if (critical) {
-        enemy.classList.add('combat-critical');
-        setTimeout(() => enemy.classList.remove('combat-critical'), 700);
-    }
-    if (magic) {
-        enemy.classList.add('combat-magic-effect');
-        setTimeout(() => enemy.classList.remove('combat-magic-effect'), 800);
-    }
+    showFloatingDamage(damage, critical, 'combat-enemy');
+    if (playerDamage > 0) showFloatingDamage(playerDamage, false, 'combat-hero', true);
+    if (damage > 0) createImpactParticles(critical ? 9 : 5, 'combat-enemy');
 
-    showFloatingDamage(damage, critical);
-    createImpactParticles(critical ? 9 : 5);
-
-    if (state.result === 0 || state.result === 'Ongoing') {
-        enemy.classList.remove('combat-enemy-attack');
-        void enemy.offsetWidth;
-        enemy.classList.add('combat-enemy-attack');
-        setTimeout(() => enemy.classList.remove('combat-enemy-attack'), 700);
-    } else if (state.result === 1 || state.result === 'Victory') {
-        enemy.classList.add('combat-enemy-death');
-        if (stage) stage.classList.add('combat-boss');
+    if (victory) {
+        const deathDelay = damage > 0 ? enemyHitDuration : 0;
+        const deathDuration = activeCombat?.isBoss ? 1180 : 1000;
+        playCombatAnimation(enemy, 'combat-enemy-death', deathDuration, deathDelay);
+    } else if (playerDamage > 0) {
+        const enemyAttackDuration = activeCombat?.isBoss ? 740 : 560;
+        playCombatAnimation(enemy, 'combat-enemy-attack', enemyAttackDuration, damage > 0 ? enemyHitDuration : 0);
     }
 }
 
-function showFloatingDamage(damage, critical) {
+function showFloatingDamage(damage, critical, targetId, incoming = false) {
     if (damage <= 0) return;
     const stage = document.getElementById('combat-stage');
-    const enemy = document.getElementById('combat-enemy');
-    if (!stage || !enemy) return;
+    const target = document.getElementById(targetId);
+    if (!stage || !target) return;
     const number = document.createElement('div');
-    number.className = `damage-number${critical ? ' critical' : ''}`;
-    number.textContent = critical ? `CRIT ${damage}` : `-${damage}`;
+    number.className = `damage-number${critical ? ' critical' : ''}${incoming ? ' incoming' : ''}`;
+    number.textContent = `${critical ? 'CRIT ' : ''}-${damage}`;
     const stageRect = stage.getBoundingClientRect();
-    const enemyRect = enemy.getBoundingClientRect();
-    number.style.left = `${enemyRect.left - stageRect.left + enemyRect.width / 2}px`;
-    number.style.top = `${enemyRect.top - stageRect.top + enemyRect.height / 3}px`;
+    const targetRect = target.getBoundingClientRect();
+    number.style.left = `${targetRect.left - stageRect.left + targetRect.width / 2}px`;
+    number.style.top = `${targetRect.top - stageRect.top + targetRect.height / 3}px`;
     stage.appendChild(number);
-    setTimeout(() => number.remove(), 900);
+    window.setTimeout(() => number.remove(), 900);
 }
 
-function createImpactParticles(count) {
+function createImpactParticles(count, targetId) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const stage = document.getElementById('combat-stage');
-    const enemy = document.getElementById('combat-enemy');
-    if (!stage || !enemy) return;
+    const target = document.getElementById(targetId);
+    if (!stage || !target) return;
     const stageRect = stage.getBoundingClientRect();
-    const enemyRect = enemy.getBoundingClientRect();
-    const originX = enemyRect.left - stageRect.left + enemyRect.width / 2;
-    const originY = enemyRect.top - stageRect.top + enemyRect.height / 2;
+    const targetRect = target.getBoundingClientRect();
+    const originX = targetRect.left - stageRect.left + targetRect.width / 2;
+    const originY = targetRect.top - stageRect.top + targetRect.height / 2;
     for (let index = 0; index < count; index++) {
         const particle = document.createElement('span');
         const angle = (Math.PI * 2 * index) / count;
-        const distance = 28 + Math.random() * 28;
+        const distance = 26 + (index % 2) * 12;
         particle.className = 'impact-particle';
+        particle.setAttribute('aria-hidden', 'true');
         particle.style.left = `${originX}px`;
         particle.style.top = `${originY}px`;
         particle.style.setProperty('--particle-x', `${Math.cos(angle) * distance}px`);
         particle.style.setProperty('--particle-y', `${Math.sin(angle) * distance}px`);
         stage.appendChild(particle);
-        setTimeout(() => particle.remove(), 700);
+        window.setTimeout(() => particle.remove(), 700);
     }
 }
 
