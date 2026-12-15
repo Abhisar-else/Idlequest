@@ -1,1 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="#160805"/><circle cx="320" cy="180" r="150" fill="#8f351c"/><g fill="#ffcf62"><path d="M320 250Q190 85 60 180q110-20 195 80-70-10-115 35 120 10 180-45z"/><path d="M320 250Q450 85 580 180q-110-20-195 80 70-10 115 35-120 10-180-45z"/><circle cx="320" cy="172" r="62"/><path d="M278 165 205 80l115 63zm84 0 73-85-115 63z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="phoenix sovereign boss portrait">
+<title>Phoenix Sovereign — guardian portrait</title><defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#30131c"/><stop offset="1" stop-color="#a54322"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#ef762f"/><stop offset="1" stop-color="#35171d"/></linearGradient>
+ <radialGradient id="aura"><stop stop-color="#ffe199" stop-opacity=".65"/><stop offset=".45" stop-color="#ffe36a" stop-opacity=".17"/><stop offset="1" stop-color="#ffe36a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="bark" x2="1" y2="1"><stop stop-color="#9a7546"/><stop offset=".48" stop-color="#59412e"/><stop offset="1" stop-color="#2c3527"/></linearGradient>
+ <linearGradient id="bark2" x2="1" y2="1"><stop stop-color="#829650"/><stop offset="1" stop-color="#493b2d"/></linearGradient>
+ <linearGradient id="gold" x2=".85" y2="1"><stop stop-color="#fff0bc"/><stop offset=".38" stop-color="#d8bd79"/><stop offset="1" stop-color="#71604e"/></linearGradient>
+ <linearGradient id="scale" x2=".9" y2="1"><stop stop-color="#e58850"/><stop offset=".45" stop-color="#ef762f"/><stop offset="1" stop-color="#492d36"/></linearGradient>
+ <linearGradient id="feather" x2="0.8" y2="1"><stop stop-color="#ffe789"/><stop offset=".45" stop-color="#f47d37"/><stop offset="1" stop-color="#9e3428"/></linearGradient>
+ <linearGradient id="wolf" x2=".7" y2="1"><stop stop-color="#e8e3d3"/><stop offset=".5" stop-color="#aebbb5"/><stop offset="1" stop-color="#59696a"/></linearGradient>
+ <linearGradient id="raven" x2=".8" y2="1"><stop stop-color="#6f698e"/><stop offset=".5" stop-color="#35354d"/><stop offset="1" stop-color="#181b2b"/></linearGradient>
+ <linearGradient id="robe" x2=".9" y2="1"><stop stop-color="#9b7952"/><stop offset=".55" stop-color="#534451"/><stop offset="1" stop-color="#211d2c"/></linearGradient>
+ <radialGradient id="vignette"><stop offset=".55" stop-color="#080912" stop-opacity="0"/><stop offset="1" stop-color="#080912" stop-opacity=".72"/></radialGradient>
+ <filter id="softGlow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="12"/></filter>
+ <filter id="smallGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+ </defs>
+ <rect width="640" height="360" fill="url(#sky)"/>
+ <ellipse cx="350" cy="142" rx="225" ry="165" fill="url(#aura)"/>
+ <circle cx="378" cy="92" r="62" fill="#ffe199" opacity=".14" filter="url(#softGlow)"/>
+ <circle cx="378" cy="92" r="31" fill="#ffe199" opacity=".72"/>
+ <circle cx="378" cy="92" r="25" fill="#30131c" opacity=".42"/>
+ <g fill="#ffe199" opacity=".75"><circle cx="50" cy="54" r="2"/><circle cx="125" cy="98" r="1.6"/><circle cx="210" cy="42" r="2"/><circle cx="275" cy="86" r="1.2"/><circle cx="346" cy="39" r="2"/><circle cx="526" cy="47" r="1.5"/><circle cx="592" cy="125" r="2"/><circle cx="72" cy="158" r="1.3"/><circle cx="294" cy="129" r="1.5"/><circle cx="561" cy="190" r="1.3"/><circle cx="155" cy="189" r="1.6"/></g><path d="M0 256q104-119 210-24 70-142 151-19 83-98 160-2 50-74 119-37v186H0Z" fill="#48252b"/>
+ <path d="M0 282q94-86 176-18 88-111 164-14 84-83 163-10 67-56 137-14v134H0Z" fill="#2d1b26"/>
+ <path d="M0 307q151-32 294 1t346-5v57H0z" fill="url(#ground)"/><path d="M0 319q125-28 247 0t393-7" fill="none" stroke="#ffe199" stroke-opacity=".23" stroke-width="3"/>
+ <g fill="#ffe199" opacity=".64"><circle cx="94" cy="293" r="2"/><circle cx="175" cy="263" r="1.5"/><circle cx="311" cy="295" r="2"/><circle cx="506" cy="268" r="1.7"/><circle cx="572" cy="312" r="2"/></g><ellipse cx="320" cy="212" rx="195" ry="185" fill="#ffe36a" opacity=".2" filter="url(#softGlow)"/><g transform="translate(200 18) scale(1.16)">
+<g stroke="#54231d" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M122 175Q46 166 20 91q54 12 111 48Q84 77 87 34q49 45 60 99Q174 72 213 39q4 51-34 108 42-43 90-49-16 65-88 91" fill="#e94e2f"/>
+ <path d="M120 166Q59 130 41 98q42 16 81 47-24-43-21-76 33 40 47 82 11-49 42-79-3 40-24 81 36-31 73-35-31 42-76 68" fill="#ff9a3c" stroke="#a73b28" stroke-width="4"/>
+ <path d="M119 157q28-28 58 0l-12 65-19 36-19-38z" fill="url(#feather)"/>
+ <path d="M130 167l18-19 19 19-5 31-14 20-15-20z" fill="#f7c756"/><path d="M141 172l9 5 9-5-2 17-8 8-8-8z" fill="#8c3127"/>
+ <circle cx="142" cy="179" r="4" fill="#fff2a0" stroke="none"/><circle cx="158" cy="179" r="4" fill="#fff2a0" stroke="none"/>
+ <path d="M150 196l-9 10 18 0z" fill="#f3a641" stroke-width="3"/>
+ <path d="M136 224Q104 269 68 288q51-8 80-40 11 35 34 53-4-40-13-67m-19-10q-2 35-33 66 49-19 66-56" fill="#f05a2c"/>
+ <path d="M119 166q-18-20-31-12m87 5q16-19 29-13" fill="none" stroke="#ffd56a" stroke-width="6"/>
+</g>
+</g>
+<path d="M49 289q116-61 213-13" fill="none" stroke="#ffe199" stroke-width="2" opacity=".3"/>
+<rect width="640" height="360" fill="url(#vignette)" pointer-events="none"/></svg>

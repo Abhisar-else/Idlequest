@@ -1,1 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300"><rect width="420" height="300" fill="#1d0905"/><circle cx="210" cy="150" r="120" fill="#743019"/><g fill="#ffd479"><path d="M210 220Q100 90 35 180q95-15 175 65-55-5-100 25 85 5 100-20z"/><path d="M210 220Q320 90 385 180q-95-15-175 65 55-5 100 25-85 5-100-20z"/><circle cx="210" cy="135" r="48"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Ancient Phoenix character illustration">
+<title>Ancient Phoenix — story character</title><defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#30131c"/><stop offset="1" stop-color="#a54322"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#ef762f"/><stop offset="1" stop-color="#35171d"/></linearGradient>
+ <radialGradient id="aura"><stop stop-color="#ffe199" stop-opacity=".65"/><stop offset=".45" stop-color="#ffe36a" stop-opacity=".17"/><stop offset="1" stop-color="#ffe36a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="bark" x2="1" y2="1"><stop stop-color="#9a7546"/><stop offset=".48" stop-color="#59412e"/><stop offset="1" stop-color="#2c3527"/></linearGradient>
+ <linearGradient id="bark2" x2="1" y2="1"><stop stop-color="#829650"/><stop offset="1" stop-color="#493b2d"/></linearGradient>
+ <linearGradient id="gold" x2=".85" y2="1"><stop stop-color="#fff0bc"/><stop offset=".38" stop-color="#d8bd79"/><stop offset="1" stop-color="#71604e"/></linearGradient>
+ <linearGradient id="scale" x2=".9" y2="1"><stop stop-color="#e58850"/><stop offset=".45" stop-color="#ef762f"/><stop offset="1" stop-color="#492d36"/></linearGradient>
+ <linearGradient id="feather" x2="0.8" y2="1"><stop stop-color="#ffe789"/><stop offset=".45" stop-color="#f47d37"/><stop offset="1" stop-color="#9e3428"/></linearGradient>
+ <linearGradient id="wolf" x2=".7" y2="1"><stop stop-color="#e8e3d3"/><stop offset=".5" stop-color="#aebbb5"/><stop offset="1" stop-color="#59696a"/></linearGradient>
+ <linearGradient id="raven" x2=".8" y2="1"><stop stop-color="#6f698e"/><stop offset=".5" stop-color="#35354d"/><stop offset="1" stop-color="#181b2b"/></linearGradient>
+ <linearGradient id="robe" x2=".9" y2="1"><stop stop-color="#9b7952"/><stop offset=".55" stop-color="#534451"/><stop offset="1" stop-color="#211d2c"/></linearGradient>
+ <radialGradient id="vignette"><stop offset=".55" stop-color="#080912" stop-opacity="0"/><stop offset="1" stop-color="#080912" stop-opacity=".72"/></radialGradient>
+ <filter id="softGlow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="12"/></filter>
+ <filter id="smallGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+ </defs>
+ <rect width="640" height="360" fill="url(#sky)"/>
+ <ellipse cx="390" cy="142" rx="225" ry="165" fill="url(#aura)"/>
+ <circle cx="414" cy="92" r="62" fill="#ffe199" opacity=".14" filter="url(#softGlow)"/>
+ <circle cx="414" cy="92" r="31" fill="#ffe199" opacity=".72"/>
+ <circle cx="414" cy="92" r="25" fill="#30131c" opacity=".42"/>
+ <g fill="#ffe199" opacity=".75"><circle cx="50" cy="54" r="2"/><circle cx="125" cy="98" r="1.6"/><circle cx="210" cy="42" r="2"/><circle cx="275" cy="86" r="1.2"/><circle cx="346" cy="39" r="2"/><circle cx="526" cy="47" r="1.5"/><circle cx="592" cy="125" r="2"/><circle cx="72" cy="158" r="1.3"/><circle cx="294" cy="129" r="1.5"/><circle cx="561" cy="190" r="1.3"/><circle cx="155" cy="189" r="1.6"/></g><path d="M0 256q104-119 210-24 70-142 151-19 83-98 160-2 50-74 119-37v186H0Z" fill="#48252b"/>
+ <path d="M0 282q94-86 176-18 88-111 164-14 84-83 163-10 67-56 137-14v134H0Z" fill="#2d1b26"/>
+ <path d="M0 307q151-32 294 1t346-5v57H0z" fill="url(#ground)"/><path d="M0 319q125-28 247 0t393-7" fill="none" stroke="#ffe199" stroke-opacity=".23" stroke-width="3"/>
+ <g fill="#ffe199" opacity=".64"><circle cx="94" cy="293" r="2"/><circle cx="175" cy="263" r="1.5"/><circle cx="311" cy="295" r="2"/><circle cx="506" cy="268" r="1.7"/><circle cx="572" cy="312" r="2"/></g><ellipse cx="320" cy="207" rx="200" ry="144" fill="#ffe36a" opacity=".18" filter="url(#softGlow)"/><g transform="translate(64 18) scale(.94)">
+<g stroke="#5a281e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M204 139Q138 121 100 68q52 9 100 54Q169 66 177 28q34 42 39 91Q239 65 278 35q-1 43-28 88 39-35 81-36-22 53-78 71" fill="#d94c32"/>
+ <path d="M206 128Q148 91 126 73q41 10 75 43-15-34-12-58 26 30 39 65 9-41 35-64-4 34-20 64 32-24 62-23-27 32-66 51" fill="#ffad44" stroke="#a83c2a" stroke-width="4"/>
+ <path d="M192 126q25-25 51 0l-12 70-15 25-20-28z" fill="url(#feather)"/><path d="M203 139l14-13 15 14-4 24-12 13-13-13z" fill="#ffe27b"/>
+ <circle cx="210" cy="151" r="4" fill="#513128" stroke="none"/><circle cx="226" cy="151" r="4" fill="#513128" stroke="none"/>
+ <path d="M218 163l-8 9h16z" fill="#b04b2c"/><path d="M198 190q-35 36-73 55 53-3 92-31 10 34 34 48-4-39-17-67" fill="#f36934"/>
+</g><path d="M110 84l-12-23m218 25 17-19m-180 123-22 16m219-41 19 7" stroke="#ffe09a" stroke-width="4" opacity=".8"/>
+</g>
+<rect width="640" height="360" fill="url(#vignette)" pointer-events="none"/></svg>

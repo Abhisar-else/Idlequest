@@ -1,1 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><radialGradient id="g"><stop stop-color="#3d2a66"/><stop offset=".55" stop-color="#120d1d"/><stop offset="1" stop-color="#050507"/></radialGradient></defs><rect width="640" height="360" fill="url(#g)"/><path d="M130 315V120l60-50 45 55 85-95 85 95 45-55 60 50v195z" fill="#09090d" stroke="#766198" stroke-width="8"/><g fill="#b9a6d5"><circle cx="320" cy="155" r="46"/><path d="M250 315 275 215h90l25 100z"/><path d="M245 120l75-80 75 80-20-95-55 50-55-50z"/></g><circle cx="320" cy="220" r="12" fill="#f0d58a"/><text x="32" y="332" fill="#cab9df" font-size="25" font-family="serif">HOLLOW THRONE</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="The pale king stirs beneath the ruined citadel.">
+<title>Hollow Throne — illustrated story scene</title><defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#101724"/><stop offset="1" stop-color="#392b42"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#918080"/><stop offset="1" stop-color="#211b2b"/></linearGradient>
+ <radialGradient id="aura"><stop stop-color="#e6c4a8" stop-opacity=".65"/><stop offset=".45" stop-color="#e4a55e" stop-opacity=".17"/><stop offset="1" stop-color="#e4a55e" stop-opacity="0"/></radialGradient>
+ <linearGradient id="bark" x2="1" y2="1"><stop stop-color="#9a7546"/><stop offset=".48" stop-color="#59412e"/><stop offset="1" stop-color="#2c3527"/></linearGradient>
+ <linearGradient id="bark2" x2="1" y2="1"><stop stop-color="#829650"/><stop offset="1" stop-color="#493b2d"/></linearGradient>
+ <linearGradient id="gold" x2=".85" y2="1"><stop stop-color="#fff0bc"/><stop offset=".38" stop-color="#d8bd79"/><stop offset="1" stop-color="#71604e"/></linearGradient>
+ <linearGradient id="scale" x2=".9" y2="1"><stop stop-color="#e58850"/><stop offset=".45" stop-color="#918080"/><stop offset="1" stop-color="#492d36"/></linearGradient>
+ <linearGradient id="feather" x2="0.8" y2="1"><stop stop-color="#ffe789"/><stop offset=".45" stop-color="#f47d37"/><stop offset="1" stop-color="#9e3428"/></linearGradient>
+ <linearGradient id="wolf" x2=".7" y2="1"><stop stop-color="#e8e3d3"/><stop offset=".5" stop-color="#aebbb5"/><stop offset="1" stop-color="#59696a"/></linearGradient>
+ <linearGradient id="raven" x2=".8" y2="1"><stop stop-color="#6f698e"/><stop offset=".5" stop-color="#35354d"/><stop offset="1" stop-color="#181b2b"/></linearGradient>
+ <linearGradient id="robe" x2=".9" y2="1"><stop stop-color="#9b7952"/><stop offset=".55" stop-color="#534451"/><stop offset="1" stop-color="#211d2c"/></linearGradient>
+ <radialGradient id="vignette"><stop offset=".55" stop-color="#080912" stop-opacity="0"/><stop offset="1" stop-color="#080912" stop-opacity=".72"/></radialGradient>
+ <filter id="softGlow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="12"/></filter>
+ <filter id="smallGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+ </defs>
+ <rect width="640" height="360" fill="url(#sky)"/>
+ <ellipse cx="330" cy="142" rx="225" ry="165" fill="url(#aura)"/>
+ <circle cx="360" cy="92" r="62" fill="#e6c4a8" opacity=".14" filter="url(#softGlow)"/>
+ <circle cx="360" cy="92" r="31" fill="#e6c4a8" opacity=".72"/>
+ <circle cx="360" cy="92" r="25" fill="#101724" opacity=".42"/>
+ <g fill="#e6c4a8" opacity=".75"><circle cx="50" cy="54" r="2"/><circle cx="125" cy="98" r="1.6"/><circle cx="210" cy="42" r="2"/><circle cx="275" cy="86" r="1.2"/><circle cx="346" cy="39" r="2"/><circle cx="526" cy="47" r="1.5"/><circle cx="592" cy="125" r="2"/><circle cx="72" cy="158" r="1.3"/><circle cx="294" cy="129" r="1.5"/><circle cx="561" cy="190" r="1.3"/><circle cx="155" cy="189" r="1.6"/></g><path d="M0 264 68 196l56 55 70-100 58 114 79-142 68 145 84-101 77 108 80-70v155H0Z" fill="#312a39"/>
+ <path d="M140 274V146h31v128zm-16-111 32-67 32 67zm279 111V119h39v155zm-18-137 38-76 38 76zm113 138V181h27v93z" fill="#51424a" opacity=".78"/>
+ <path d="M0 309q137-27 275 1t365-5v55H0z" fill="url(#ground)"/><path d="M0 319q125-28 247 0t393-7" fill="none" stroke="#e6c4a8" stroke-opacity=".23" stroke-width="3"/>
+ <g fill="#e6c4a8" opacity=".64"><circle cx="94" cy="293" r="2"/><circle cx="175" cy="263" r="1.5"/><circle cx="311" cy="295" r="2"/><circle cx="506" cy="268" r="1.7"/><circle cx="572" cy="312" r="2"/></g><ellipse cx="455" cy="224" rx="170" ry="132" fill="#e4a55e" opacity=".15" filter="url(#softGlow)"/><g transform="translate(362 31) scale(.88)">
+<g stroke="#25202b" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M23 298V100l45 25 45-60 39 63 53-33v203z" fill="#302a37"/>
+ <path d="M75 295q-23-75 6-133l31-34 49 5 34 35q24 54 3 127z" fill="#443641"/>
+ <path d="M102 161q28-34 59 0l-7 50-23 20-24-20z" fill="#d0c0a7" stroke="#564650"/>
+ <path d="M111 178l14 5-13 11m34-16-14 5 13 11" fill="#251d25" stroke="#7b5b4c" stroke-width="3"/>
+ <path d="M120 212l13-8 14 8-13 16z" fill="#3b2831"/><path d="M132 203v21" stroke="#e7a35e" stroke-width="4"/>
+ <path d="M102 142l-15-29 23 13 18-36 11 36 26-15-16 37" fill="#b58b4f" stroke="#61462e"/>
+ <path d="M90 245l40-16 43 18 11 50H78z" fill="#241f2a"/>
+ <path d="M109 238l12 10-12 34m47-43-12 9 12 34m-23-54v44" fill="none" stroke="#bca38d" stroke-width="5"/>
+ <path d="M74 112V61h32l24-39 23 39h34v51" fill="none" stroke="#51414d" stroke-width="12"/>
+ <circle cx="110" cy="183" r="5" fill="#f7a45f" stroke="none"/><circle cx="154" cy="183" r="5" fill="#f7a45f" stroke="none"/>
+</g>
+</g><g transform="translate(94 141) scale(.66)" stroke="#17202c" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M60 101 22 131l15 113 66-18 3-90z" fill="#703f38"/><path d="M51 152q30-23 58 1l19 65-43 35-45-37z" fill="url(#gold)"/>
+ <path d="M51 154l-37 25-7 62 22 7 31-45m52-47 29 27 6 62-22 3-28-46" fill="#415873"/>
+ <path d="M49 238l-13 53 32 3 16-49m34-9 16 52 32-5-23-55" fill="#303646"/>
+ <path d="M50 118q26-31 55-1l-5 40H53z" fill="#8098a2"/><path d="M58 129h10m19 0h10" stroke="#f1d483" stroke-width="5"/>
+ <path d="M129 178 180 87" stroke="#dae5e1" stroke-width="7"/><path d="m179 88 9-23 7 23 16 9-20 4-8 18-3-18-14-7z" fill="#fff0b4"/>
+ <path d="M51 211l34 9 33-9" fill="none" stroke="#f4d78e" stroke-width="4"/>
+ </g><path d="M206 299q77-100 155-47" fill="none" stroke="#e6c4a8" stroke-width="3" opacity=".45"/>
+<rect width="640" height="360" fill="url(#vignette)" pointer-events="none"/></svg>
